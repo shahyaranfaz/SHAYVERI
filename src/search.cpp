@@ -323,12 +323,7 @@ SearchWorker::SearchWorker(SearchWorker &&) noexcept = default;
 SearchWorker &SearchWorker::operator=(SearchWorker &&) noexcept = default;
 
 static int correction_history_index(const Board& b) {
-    const U64 wp = b.bit_boards[WP];
-    const U64 bp = b.bit_boards[BP];
-    const U64 bp_rot = (bp << 32) | (bp >> 32);
-    U64 key = wp * 0x9E3779B97F4A7C15ULL;
-    key ^= bp_rot * 0xBF58476D1CE4E5B9ULL;
-    return static_cast<int>(key & (Tune::CORRHIST_TABLE_SIZE - 1));
+    return static_cast<int>(b.pawn_hash & (Tune::CORRHIST_TABLE_SIZE - 1));
 }
 
 static int corrected_static_eval(const Board& b, int raw_eval, const SearchHeuristics& H) {

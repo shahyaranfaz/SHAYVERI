@@ -126,7 +126,7 @@ inline int history_pruning_min_depth = 0;
 inline int history_pruning_min_moves = 0;
 
 // Static evaluation correction history.
-inline int corrhist_scale       =  256;
+inline int corrhist_scale       =  128;
 inline int corrhist_bonus_mult  =   32;
 inline int corrhist_bonus_limit =  768;
 inline int corrhist_max         = 8192;
@@ -293,7 +293,7 @@ inline std::unordered_map<std::string, TuningOption> tuning_registry = {
     {        "CorrHist_Bonus_Limit", {          &corrhist_bonus_limit,    TuningOption::INT,   128,  4096,     "768"}}, // tuned
     {         "CorrHist_Bonus_Mult", {           &corrhist_bonus_mult,    TuningOption::INT,     0,   128,      "32"}}, // tuned
     {                "CorrHist_Max", {                  &corrhist_max,    TuningOption::INT,  2048, 32768,    "8192"}}, // tuned
-    {              "CorrHist_Scale", {                &corrhist_scale,    TuningOption::INT,    64,   512,     "256"}}, // critical at both TC, tuned
+    {              "CorrHist_Scale", {                &corrhist_scale,    TuningOption::INT,    64,   512,     "128"}}, // critical at both TC; reset for the pawn_hash key
     {       "CutNode_LMR_Reduction", {         &cutnode_lmr_reduction,    TuningOption::INT,     0,     3,       "3"}},
     {               "IIR_Reduction", {                 &iir_reduction,    TuningOption::INT,     0,     2,       "1"}},
     {   "LMR_Bad_History_Reduction", {     &lmr_bad_history_reduction,    TuningOption::INT,     0,     2,       "1"}},

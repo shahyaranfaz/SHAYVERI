@@ -195,6 +195,23 @@ static bool picker_returns_expected_moves(const SearchHeuristics &history, Stack
     return true;
 }
 
+// Every pawn has to reach the correction index, whatever its colour and square.
+static bool correction_index_sees_every_pawn() {
+    std::vector<int> indices;
+    for (const Piece pawn : {WP, BP}) {
+        for (Square square = 8; square < 56; ++square) {
+            Board board;
+            if (!set_from_fen(board, "4k3/8/8/8/8/8/8/4K3 w - - 0 1")) return false;
+            board.pawn_hash = Zobrist::pieces[pawn][square];
+            board.bit_boards[pawn] = bb_square(square);
+            indices.push_back(correction_history_index(board));
+        }
+    }
+    std::sort(indices.begin(), indices.end());
+    const auto distinct = std::unique(indices.begin(), indices.end()) - indices.begin();
+    return distinct >= 90; // A few of the 96 may collide in the table.
+}
+
 int main(int argc, char **argv) {
     Zobrist::init();
     init_attacks();
@@ -300,4 +317,10 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     std::cout << "[PASS] Staged picker returns every expected move once\n";
+
+    if (!correction_index_sees_every_pawn()) {
+        std::cerr << "[FAIL] Correction history ignores some pawns\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Correction history sees every pawn\n";
 }
