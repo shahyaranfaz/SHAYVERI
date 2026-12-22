@@ -10,10 +10,12 @@
 
 SHAYVERI is a UCI-compliant C++20 chess engine with a classical search core,
 embedded NNUE evaluation, and Syzygy tablebase support. As of v3.0.0, SHAYVERI
-is NNUE-only. The current public strength numbers come from controlled 
-multi-engine round-robin gauntlets analyzed with Ordo. They are pool-relative,
-anchored to fixed-strength `SF2850`and `SF3000`, and should not be read as 
-universal CCRL ratings.
+is NNUE-only. 
+
+The current public strength numbers come from controlled multi-engine 
+round-robin gauntlets analyzed with Ordo. They are pool-relative, anchored to
+fixed-strength `SF2850`and `SF3000`, and should not be read as universal CCRL
+ratings.
 
 The current release is `SHAYVERI v3.0.0`, which embeds `SHAYVERI3_0_7.nnue`
 as its default network. The versioning scheme is explained in
