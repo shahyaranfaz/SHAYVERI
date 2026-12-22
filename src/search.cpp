@@ -795,9 +795,11 @@ static int max_ply_score(Board &b, int alpha, int ply, StackInfo *ss) {
     return legal.count == 0 ? -MATE_SCORE + ply : alpha;
 }
 
+// Without histories the static evaluation is used uncorrected, which datagen
+// relies on for its stored scores.
 static int qsearch(SearchContext &context, SearchThreadState &thread,
                    Board &b, int alpha, int beta, int depth, int ply, StackInfo *ss,
-                   U64 *rep_stack, int rep_len) {
+                   U64 *rep_stack, int rep_len, const SearchHeuristics *H) {
     if (search_stopped(context, thread)) return 0;
     count_node(context, thread);
 
@@ -840,14 +842,17 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
 
     // Fail-soft: the best score found, which may lie below alpha.
     int best_score = -INF;
+    int raw_static_eval = 0;
     int stand_pat = 0;
     if (!in_check) {
         if (tte && tte->has_eval) {
-            stand_pat = tte->eval;
+            raw_static_eval = tte->eval;
         } else {
-            stand_pat = evaluate_position(b, ss);
-            context.table.store_eval(b.hash, stand_pat);
+            raw_static_eval = evaluate_position(b, ss);
+            context.table.store_eval(b.hash, raw_static_eval);
         }
+        stand_pat = H != nullptr ? corrected_static_eval(b, raw_static_eval, *H)
+                                 : raw_static_eval;
         best_score = stand_pat;
         if (stand_pat >= beta) return stand_pat;
         if (stand_pat > alpha) alpha = stand_pat;
@@ -899,7 +904,7 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
 
         int score = -qsearch(context, thread, b, -beta, -alpha,
                              depth - 1, ply + 1, ss + 1,
-                             rep_stack, rep_len + 1);
+                             rep_stack, rep_len + 1, H);
         unmake_move(b, m, u);
 
         if (search_stopped(context, thread)) return 0;
@@ -907,7 +912,7 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
         if (score >= beta) {
             if (store_result)
                 context.table.store(b.hash, 0, score_to_tt(score, ply), TT_LOWER,
-                                    m, stand_pat, !in_check);
+                                    m, raw_static_eval, !in_check);
             return score;
         }
         best_score = std::max(best_score, score);
@@ -922,7 +927,7 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
     if (store_result)
         context.table.store(b.hash, 0, score_to_tt(best_score, ply),
                             alpha > original_alpha ? TT_EXACT : TT_UPPER,
-                            best_move, stand_pat, !in_check);
+                            best_move, raw_static_eval, !in_check);
 
     return best_score;
 }
@@ -941,7 +946,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
     // would look deep enough to answer it.
     if (depth <= 0)
         return qsearch(context, thread, b, alpha, beta,
-                       Tune::qs_start_depth, ply, ss, rep_stack, rep_len);
+                       Tune::qs_start_depth, ply, ss, rep_stack, rep_len, &H);
 
     if (search_stopped(context, thread)) return 0;
     count_node(context, thread);
@@ -1711,7 +1716,7 @@ int qsearch_score(SearchContext &context, SearchWorker &worker, Board &b) {
     rep_stack[0] = PositionRules::repetition_key(b);
     const int score =
         qsearch(context, thread, b, -INF, INF,
-                Tune::qs_start_depth, 0, ss, rep_stack, 1);
+                Tune::qs_start_depth, 0, ss, rep_stack, 1, nullptr);
     return score;
 }
 

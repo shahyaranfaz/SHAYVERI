@@ -57,7 +57,7 @@ static bool qsearch_stores_result(SearchContext &context, TranspositionTable &ta
         ss->pending_undo = nullptr;
         ss->acc.refresh(board);
         return qsearch(context, thread, board, -INF, INF, qs_start_depth, 0, ss,
-                       repetition, 1);
+                       repetition, 1, nullptr);
     };
     table.clear();
     const int score = run();
@@ -212,6 +212,33 @@ static bool correction_index_sees_every_pawn() {
     return distinct >= 90; // A few of the 96 may collide in the table.
 }
 
+// Quiescence stands pat on the corrected evaluation, stores the raw one, and
+// stays uncorrected when no histories are passed.
+static bool qsearch_corrects_stand_pat(SearchContext &context, TranspositionTable &table,
+                                       SearchHeuristics &history, StackInfo *ss) {
+    Board board;
+    if (!set_from_fen(board, "4k3/pp6/8/8/8/8/PP6/R3K3 w - - 0 1")) return false;
+    U64 repetition[MAX_PLY * 2]{PositionRules::repetition_key(board)};
+    ss->pending_undo = nullptr;
+    ss->acc.refresh(board);
+    const int raw = evaluate_position(board, ss);
+    auto &entry = history.correction_history[WHITE][correction_history_index(board)];
+    entry = static_cast<I16>(20 * corrhist_scale);
+    bool ok = true;
+    for (const SearchHeuristics *used : {static_cast<const SearchHeuristics *>(&history),
+                                         static_cast<const SearchHeuristics *>(nullptr)}) {
+        table.clear();
+        SearchThreadState thread;
+        const int score = qsearch(context, thread, board, -INF, INF, qs_start_depth, 0, ss,
+                                  repetition, 1, used);
+        const TTEntry *stored = table.probe(board.hash);
+        ok = ok && score == raw + (used != nullptr ? 20 : 0)
+            && stored && stored->has_eval && stored->eval == raw;
+    }
+    entry = 0;
+    return ok;
+}
+
 int main(int argc, char **argv) {
     Zobrist::init();
     init_attacks();
@@ -323,4 +350,10 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     std::cout << "[PASS] Correction history sees every pawn\n";
+
+    if (!qsearch_corrects_stand_pat(context, table, *history, stack.get() + 2)) {
+        std::cerr << "[FAIL] Quiescence mishandled the evaluation correction\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Quiescence corrects its stand-pat score\n";
 }
