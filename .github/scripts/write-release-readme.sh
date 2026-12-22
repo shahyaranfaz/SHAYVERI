@@ -4,6 +4,8 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 LICENSE_FILE="$SCRIPT_DIR/../../LICENSE"
 CHANGELOG_FILE="$SCRIPT_DIR/../../docs/CHANGELOG.md"
+FATHOM_LICENSE_FILE="$SCRIPT_DIR/../../external/fathom/LICENSE"
+TESTER_GUIDE_FILE="$SCRIPT_DIR/../../docs/TESTERS.md"
 
 release_metadata() {
   local release_tag=$1
@@ -28,6 +30,7 @@ release_metadata() {
       NETWORK="Embedded NNUE: SHAYVERI2_5_0.nnue"
       ;;
     v2.10.0|v2.10.1) NETWORK="Embedded NNUE: SHAYVERI2_10_4.nnue" ;;
+    v3.0.0) NETWORK="Embedded NNUE: SHAYVERI2_11_7.nnue" ;;
     *)
       echo "No network metadata configured for $release_tag" >&2
       exit 1
@@ -38,7 +41,7 @@ release_metadata() {
     v1.0.0|v1.1.0|v1.2.0)
       BOOK_NOTE="This historical release has an internal opening book without an OwnBook disable option."
       ;;
-    v1.3.0|v2.*)
+    v1.3.0|v2.*|v3.*)
       BOOK_NOTE="For external tournament testing, set OwnBook=false."
       ;;
     *)
@@ -187,6 +190,11 @@ NOTES_FILE="$PACKAGE_DIR/release-notes.txt"
 
 write_release_notes "$NOTES_FILE" "$RELEASE_TAG" true
 cp "$LICENSE_FILE" "$PACKAGE_DIR/LICENSE"
+# Syzygy support, and with it Fathom's MIT code, starts with v3.
+if [[ "$RELEASE_TAG" != v[12].* ]]; then
+  cp "$FATHOM_LICENSE_FILE" "$PACKAGE_DIR/LICENSE-FATHOM.txt"
+  cp "$TESTER_GUIDE_FILE" "$PACKAGE_DIR/TESTERS.txt"
+fi
 
 cat > "$PACKAGE_DIR/README.txt" <<EOF
 SHAYVERI $RELEASE_TAG

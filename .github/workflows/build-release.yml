@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           if [[ "$REQUESTED_TAG" == all ]]; then
-            echo 'tags=["v1.0.0","v1.1.0","v1.2.0","v1.3.0","v2.0.0","v2.1.0","v2.2.0","v2.3.0","v2.4.0","v2.5.0","v2.6.0","v2.7.0","v2.8.0","v2.9.0","v2.9.1","v2.10.0","v2.10.1"]' >> "$GITHUB_OUTPUT"
+            echo 'tags=["v1.0.0","v1.1.0","v1.2.0","v1.3.0","v2.0.0","v2.1.0","v2.2.0","v2.3.0","v2.4.0","v2.5.0","v2.6.0","v2.7.0","v2.8.0","v2.9.0","v2.9.1","v2.10.0","v2.10.1","v3.0.0"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQUESTED_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             printf 'tags=["%s"]\n' "$REQUESTED_TAG" >> "$GITHUB_OUTPUT"
           else
@@ -59,6 +59,8 @@ jobs:
           path: _release_meta
           sparse-checkout: |
             LICENSE
+            external/fathom/LICENSE
+            docs/TESTERS.md
             .github/scripts/write-release-readme.sh
             docs/CHANGELOG.md
           sparse-checkout-cone-mode: false
@@ -124,11 +126,14 @@ jobs:
             v2.2.0) cp net8_final.nnue "$package/" ;;
             v2.4.0) cp SHAYVERI2_2_0.nnue "$package/" ;;
             v2.5.0) cp SHAYVERI2_5_0.nnue "$package/" ;;
-            v2.10.0|v2.10.1) : ;;
+            v2.10.0|v2.10.1|v3.*) : ;;
           esac
           bash _release_meta/.github/scripts/write-release-readme.sh \
             "$package" "$RELEASE_TAG" "Linux x64-v3"
           (cd "$package" && printf 'uci\nisready\nquit\n' | ./SHAYVERI > check.txt)
+          if [[ "$RELEASE_TAG" != v[12].* ]]; then
+            tr -d '\r' < "$package/check.txt" | grep -qx "id name SHAYVERI $RELEASE_TAG"
+          fi
           grep -q 'uciok' "$package/check.txt"
           grep -q 'readyok' "$package/check.txt"
           rm "$package/check.txt"
@@ -174,6 +179,8 @@ jobs:
           path: _release_meta
           sparse-checkout: |
             LICENSE
+            external/fathom/LICENSE
+            docs/TESTERS.md
             .github/scripts/write-release-readme.sh
             docs/CHANGELOG.md
           sparse-checkout-cone-mode: false
@@ -217,11 +224,14 @@ jobs:
             v2.2.0) cp net8_final.nnue "$package/" ;;
             v2.4.0) cp SHAYVERI2_2_0.nnue "$package/" ;;
             v2.5.0) cp SHAYVERI2_5_0.nnue "$package/" ;;
-            v2.10.0|v2.10.1) : ;;
+            v2.10.0|v2.10.1|v3.*) : ;;
           esac
           bash _release_meta/.github/scripts/write-release-readme.sh \
             "$package" "$RELEASE_TAG" "Windows x64-v3"
           (cd "$package" && printf 'uci\nisready\nquit\n' | ./SHAYVERI.exe > check.txt)
+          if [[ "$RELEASE_TAG" != v[12].* ]]; then
+            tr -d '\r' < "$package/check.txt" | grep -qx "id name SHAYVERI $RELEASE_TAG"
+          fi
           grep -q 'uciok' "$package/check.txt"
           grep -q 'readyok' "$package/check.txt"
           rm "$package/check.txt"
@@ -258,6 +268,8 @@ jobs:
           path: _release_meta
           sparse-checkout: |
             LICENSE
+            external/fathom/LICENSE
+            docs/TESTERS.md
             .github/scripts/write-release-readme.sh
             docs/CHANGELOG.md
           sparse-checkout-cone-mode: false
@@ -305,11 +317,14 @@ jobs:
             v2.2.0) cp net8_final.nnue "$package/" ;;
             v2.4.0) cp SHAYVERI2_2_0.nnue "$package/" ;;
             v2.5.0) cp SHAYVERI2_5_0.nnue "$package/" ;;
-            v2.10.0|v2.10.1) : ;;
+            v2.10.0|v2.10.1|v3.*) : ;;
           esac
           bash _release_meta/.github/scripts/write-release-readme.sh \
             "$package" "$RELEASE_TAG" "macOS Intel x64-v3"
           (cd "$package" && printf 'uci\nisready\nquit\n' | ./SHAYVERI > check.txt)
+          if [[ "$RELEASE_TAG" != v[12].* ]]; then
+            tr -d '\r' < "$package/check.txt" | grep -qx "id name SHAYVERI $RELEASE_TAG"
+          fi
           grep -q 'uciok' "$package/check.txt"
           grep -q 'readyok' "$package/check.txt"
           rm "$package/check.txt"

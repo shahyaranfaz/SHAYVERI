@@ -130,6 +130,8 @@ def main() -> int:
         handshake = run_engine(["uci", "isready"])
         require(handshake, "uciok")
         require(handshake, "readyok")
+        if not re.search(r"^id name SHAYVERI v\d+\.\d+\.\d+(-dev)?\s*$", handshake, flags=re.MULTILINE):
+            raise AssertionError("missing engine version in the UCI name")
         require_normalized_line(handshake, "option name Hash type spin default 64 min 1 max 32768")
         require_normalized_line(handshake, "option name ClearHash type button")
         require_normalized_line(handshake, "option name Threads type spin default 1 min 1 max 512")

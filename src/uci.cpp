@@ -44,6 +44,9 @@
 
 namespace SHAYVERI {
 
+// Must equal the release tag; the release workflow checks it.
+static constexpr char ENGINE_VERSION[] = "v3.0.0-dev";
+
 // ======
 // UCI options (written by setoption, read by go / search)
 // ======
@@ -406,7 +409,7 @@ int main(int argc, char **argv) {
         if (token == "uci") {
             std::lock_guard<std::mutex> output_lock(uci_output_mutex);
             std::cout
-                << "id name SHAYVERI\n"
+                << "id name SHAYVERI " << ENGINE_VERSION << "\n"
                 << "id author Shahyar Anfaz and Averi Wylie\n"
                 << "option name Hash                type spin   default 64         min 1 max 32768\n"
                 << "option name ClearHash           type button\n"
