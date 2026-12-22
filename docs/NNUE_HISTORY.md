@@ -263,16 +263,98 @@ to the self-play portion.
 
 ## Saturation Era
 
-Current unreleased work explores the remaining limits of the existing
-architecture through larger external-data continuations and a parallel pure
-self-data experiment.
+This era searched for the remaining strength in the KB16x512 architecture
+through longer external-data continuations, one pure self-data experiment, and
+controlled tests of parent, corpus, and learning rate. Every network used the
+nnue-pytorch trainer and the KB16x512 architecture.
 
-## Closed-Loop Self-Training Era
+### Released Networks
 
-Beginning with v3.0, SHAYVERI development uses a controlled generational
-loop: a promoted network generates fresh training data for its successor,
-and that successor must pass fixed parent-relative strength gates before it
-can become the next generator. This differs from earlier HCE-generated,
-primitive NNUE-generated, and bug-affected self-data experiments, which
-produced isolated corpora without a validated promotion loop. v3.0 will not
-begin until the Saturation Era is complete.
+- v3.0.0 released the Net 7 winner as `SHAYVERI3_0_7.nnue`
+
+### Broad External Continuation (v3.0 Net 1)
+
+Net 1 was warm-started from `SHAYVERI2_10_4.nnue` and trained for 45B accepted
+presentations on 23 external binpacks, mixed in a fixed 20-batch cycle:
+
+- 45% from twelve months of 2023 T80 data
+- 35% from five Stockfish-oriented files new to SHAYVERI
+- 20% from six months of 2024 T80 data
+
+Its maximum learning rate of 0.000020 was chosen from three 2B-presentation
+screens. The run was planned for 120B presentations and stopped at 45B because
+strength had been flat since 25B. All of its later checkpoints were clearly
+stronger than the parent. The 35B checkpoint became the parent for later
+experiments.
+
+### Pure Self-Data Continuation (v3.0 Net 2)
+
+Net 2 was warm-started from `SHAYVERI2_10_4.nnue` and trained for 2B accepted
+presentations using only corrected SHAYVERI self-play data.
+
+That data came in two waves of 100M positions, generated with
+`SHAYVERI2_10_4.nnue` at 2,500 nodes per move. Games used 75% internal TWIC
+starts and 25% `final_search_mix_shuf.epd` starts. Generation used quiet qsearch
+labels, completed-game WDL, no adjudication, and a maximum of 16 accepted
+samples per game.
+
+Net 2 was weaker than its parent at all four tested checkpoints, and the gap
+grew from about 24 Elo at 0.5B to about 56 Elo at 2B. It was not promoted or
+used to generate further data.
+
+### Parent and Corpus Auditions (v3.0 Net 3)
+
+Net 3 trained four networks for 800M accepted presentations each:
+
+- Net3A continued `SHAYVERI2_5_0.nnue` on the v2.10 Net 1 corpus at 0.74 lambda
+- Net3B continued v3.0 Net 1 on the v2.10 Net 1 corpus at 0.74 lambda
+- Net3C matched Net3B with a 0.90 lambda
+- Net3D matched Net3B with a corpus of 50% v2.10 Net 1 data, 35%
+  Stockfish-oriented data, and 15% T80 data
+
+Net3D's 400M checkpoint was the strongest of the group. Net3A matched the 5B
+checkpoint of v2.10 Net 1 after about one sixth of the training, which motivated
+Net 4. None were promoted.
+
+### Corrected Rebuild (v3.0 Net 4)
+
+Net 4 was warm-started from `SHAYVERI2_5_0.nnue` and repeated v2.10 Net 1's
+corpus at the intended 0.74 lambda. It planned 80B accepted presentations and
+was stopped at 10B, after trailing the matching v2.10 Net 1 checkpoints at both
+5B and 10B. It was not promoted.
+
+### Learning-Rate Screen (v3.0 Net 5)
+
+Net 5 trained four networks from `SHAYVERI2_5_0.nnue` on the v2.10 Net 1 corpus
+for 800M accepted presentations each. Only the maximum learning rate differed:
+0.00022, 0.00031, 0.0004375, and 0.00062. The lowest rate led the pool, but not
+by enough to settle the best value. This was a screen and produced no release
+candidate.
+
+### Corpus-Family Screen (v3.0 Net 6)
+
+Net 6 trained four networks from v3.0 Net 1 for 800M accepted presentations
+each, changing only the corpus: 2023 T80, the five Stockfish-oriented files,
+2024 T80, and Net 1's original mixture as a control. The Stockfish-oriented
+files led at both the 400M and 800M checkpoints and were selected for Net 7.
+
+### Stockfish-Oriented Continuation (v3.0 Net 7)
+
+Net 7 was warm-started from v3.0 Net 1 and trained for 5B accepted
+presentations at a 0.74 lambda and a maximum learning rate of 0.000020. It used
+only the five Stockfish-oriented files from the RobotMoon collection:
+
+- `data_pv-2_diff-100_nodes-5000`
+- `fishpack32`
+- `test80-2022-08-aug-16tb7p`
+- `training_data_pylon`
+- `wrongNNUE_02_d9`
+
+Ten checkpoints, one every 0.5B presentations, played a 30,250-game round robin
+with Net 1. The 3B checkpoint ranked first, statistically tied with the 5B and
+1.5B checkpoints, and was selected as `SHAYVERI3_0_7.nnue`.
+
+With v2.10's search unchanged, the network was rated `3284.2 +/-15.9` at STC
+and `3333.0 +/-31.4` at LTC in the anchored pool, against `3261.4 +/-16.0` and
+`3320.6 +/-30.3` for v2.10.1. This gain was judged too small for a release of
+its own, so the network first shipped with the v3.0.0 search.

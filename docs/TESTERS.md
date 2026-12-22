@@ -1,4 +1,4 @@
-# Testing SHAYVERI
+# SHAYVERI Testing
 
 Notes for rating lists and anyone running engine matches.
 
@@ -43,15 +43,8 @@ DTZ (`.rtbz`) files should be present.
 
 ## Time controls
 
-Increment, sudden death, repeating controls such as 40 moves in 15 minutes,
-fixed time, fixed depth, and fixed node limits are supported.
-
-## Known limits
-
-- Standard chess only. Chess960 is not supported.
-- One line of play is reported. `MultiPV` is not supported.
-- With one thread, a fixed depth or node limit, and a cleared hash, results
-  repeat exactly. With more threads they do not.
+Increment, sudden death, repeating controls (40 moves in 15 minutes), fixed
+time, fixed depth, and fixed node limits are supported.
 
 ## Reporting a problem
 

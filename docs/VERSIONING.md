@@ -33,9 +33,9 @@ repository change.
 SemVer compatibility signaling.
 
 - `0`: developing the first usable engine
-- `1`: refining and tuning the HCE engine
-- `2`: NNUE integration, networks, and NNUE-era search work
-- `3`: NNUE-only engine development and CCRL submission
+- `1`: Handcrafted Evaluation Era
+- `2`: NNUE Evaluation Era
+- `3`: CCRL Contention Era
 
 The major component changes only when the project moves to the next era.
 
@@ -63,15 +63,10 @@ Examples: `v1.0.0`, `v1.1.0`, `v1.2.0`, then `v2.0.0`, `v2.1.0`.
 - A patch must never be listed after a later `Y` release. For example,
   `v2.7.2` must precede `v2.8.0`.
 
-## Release and Evaluator Labels
+## v2 Evaluator Labels
 
-Public engine labels identify the source release and evaluation path:
-
-- Source release: `SHAYVERI v2.6.0`
-- Evaluator: `NNUE` or `HCE`
-
-Each release has a packaged default network. Its artifact name is release
-metadata and does not belong in the engine label:
+v2 SHAYVERI engines shipped with both NNUE and HCE evaluation paths, so their
+engine labels are suffixed with the evaluation path.
 
 ```text
 SHAYVERI v2.6.0 / NNUE

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b0a">
   <meta name="color-scheme" content="dark">
   <meta name="application-name" content="SHAYVERI">
-  <meta name="description" content="SHAYVERI v2.10.1 — a fast, modern C++ chess engine with embedded NNUE evaluation.">
+  <meta name="description" content="SHAYVERI v3.0.0 — a fast, modern C++ chess engine with embedded NNUE evaluation.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SHAYVERI">
   <meta property="og:title" content="SHAYVERI Chess Engine">
@@ -33,11 +33,11 @@
       "@type": "SoftwareApplication",
       "name": "SHAYVERI",
       "alternateName": "Super Heuristic Adaptive Yield Variation Engine for Rook Intelligence",
-      "softwareVersion": "2.10.1",
+      "softwareVersion": "3.0.0",
       "applicationCategory": "GameApplication",
       "operatingSystem": "Linux, Windows, macOS",
       "url": "https://shahyaranfaz.github.io/SHAYVERI/",
-      "downloadUrl": "https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v2.10.1",
+      "downloadUrl": "https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v3.0.0",
       "codeRepository": "https://github.com/shahyaranfaz/SHAYVERI",
       "logo": "https://shahyaranfaz.github.io/SHAYVERI/assets/logo/icon-light.svg",
       "license": "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -369,14 +369,14 @@
           </div>
           <div class="hero-actions" aria-label="Project links">
             <a href="https://github.com/shahyaranfaz/SHAYVERI">View source</a>
-            <a href="https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v2.10.1">Download v2.10.1</a>
+            <a href="https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v3.0.0">Download v3.0.0</a>
           </div>
         </div>
         <div class="hero-metrics" aria-label="Engine highlights">
-          <article class="metric"><div><span class="metric-value">3261.4</span> <span class="metric-error">+/- 16.0</span></div><p>Anchored Ordo STC rating for SHAYVERI NNUE Evaluation</p></article>
-          <article class="metric"><div><span class="metric-value">3320.6</span> <span class="metric-error">+/- 30.3</span></div><p>Anchored Ordo LTC rating for SHAYVERI NNUE Evaluation</p></article>
-          <article class="metric"><div><span class="metric-value">+67.0</span></div><p>Elo gained at STC compared to SHAYVERI v2.9.0</p></article>
-          <article class="metric"><div><span class="metric-value">+50.3</span></div><p>Elo gained at LTC compared to SHAYVERI v2.9.0</p></article>
+          <article class="metric"><div><span class="metric-value">TBD</span> <span class="metric-error">+/- TBD</span></div><p>Anchored Ordo STC rating for SHAYVERI v3.0.0</p></article>
+          <article class="metric"><div><span class="metric-value">TBD</span> <span class="metric-error">+/- TBD</span></div><p>Anchored Ordo LTC rating for SHAYVERI v3.0.0</p></article>
+          <article class="metric"><div><span class="metric-value">TBD</span></div><p>Elo gained at STC compared to SHAYVERI v2.10.1</p></article>
+          <article class="metric"><div><span class="metric-value">TBD</span></div><p>Elo gained at LTC compared to SHAYVERI v2.10.1</p></article>
         </div>
       </div>
     </section>
@@ -388,10 +388,10 @@
         </div>
         <div class="overview-list">
           <div class="overview-item"><h3>Protocol</h3><p>Implements UCI for command-line use and integration with chess GUIs, tournament managers, and bot frameworks.</p></div>
-          <div class="overview-item"><h3>Configuration</h3><p>Exposes runtime controls for hash memory, threads, evaluation path and network, opening-book use, pondering, and time allocation.</p></div>
-          <div class="overview-item"><h3>Search</h3><p>Combines iterative deepening, Principal Variation Search, transposition-table reuse, selective pruning, extensions, and history-based move ordering.</p></div>
-          <div class="overview-item"><h3>Evaluation</h3><p>The v3 development engine uses embedded KB16x512 NNUE evaluation exclusively. Published ratings below describe v2.10.1.</p></div>
-          <div class="overview-item"><h3>Time And Parallelism</h3><p>Supports deterministic single-thread search and timed Lazy SMP with adaptive soft and hard time limits.</p></div>
+          <div class="overview-item"><h3>Configuration</h3><p>Exposes runtime controls for hash memory, threads, the evaluation network, Syzygy tablebases, opening-book use, pondering, and time allocation.</p></div>
+          <div class="overview-item"><h3>Search</h3><p>Combines iterative deepening, Principal Variation Search, transposition-table reuse, selective pruning, extensions, history-based move ordering, and Syzygy tablebase probing.</p></div>
+          <div class="overview-item"><h3>Evaluation</h3><p>Evaluates positions with an embedded KB16x512 NNUE network. The handcrafted evaluation was removed in v3.0.0.</p></div>
+          <div class="overview-item"><h3>Time And Parallelism</h3><p>Supports deterministic single-thread search and timed Lazy SMP, where all threads vote on the final move, with adaptive soft and hard time limits.</p></div>
           <div class="overview-item"><h3>Opening Book</h3><p>The self-built embedded book uses standard-chess games from TWIC where both players are rated at least 2600. Its reproducible pipeline keeps the first 30 plies, aggregates observed moves for positions with at least five weighted plays, and compiles the majority move without evaluator-specific metadata.</p></div>
           <div class="overview-item"><h3>Platform</h3><p>Targets modern x86-64 CPUs with BMI/BMI2, LZCNT, and POPCNT support, with build targets for Linux, Windows, and Intel macOS.</p></div>
         </div>
@@ -408,14 +408,14 @@
           <table>
             <thead><tr><th>Engine</th><th>Evaluation</th><th>Time Control</th><th>Rating</th><th>Error</th></tr></thead>
             <tbody>
-              <tr><td>SHAYVERI v2.10.1</td><td>HCE</td><td>STC 10+0.1</td><td>2674.8</td><td>±18.1</td></tr>
-              <tr><td>SHAYVERI v2.10.1</td><td>HCE</td><td>LTC 90+0.5</td><td>2794.1</td><td>±30.9</td></tr>
-              <tr><td>SHAYVERI v2.10.1</td><td>NNUE</td><td>STC 10+0.1</td><td class="good">3261.4</td><td>±16.0</td></tr>
-              <tr><td>SHAYVERI v2.10.1</td><td>NNUE</td><td>LTC 90+0.5</td><td class="good">3320.6</td><td>±30.3</td></tr>
+              <tr><td>SHAYVERI v3.0.0</td><td>NNUE</td><td>STC 10+0.1</td><td class="good">TBD</td><td>±TBD</td></tr>
+              <tr><td>SHAYVERI v3.0.0</td><td>NNUE</td><td>LTC 90+0.5</td><td class="good">TBD</td><td>±TBD</td></tr>
+              <tr><td>SHAYVERI v2.10.1</td><td>NNUE</td><td>STC 10+0.1</td><td>3261.4</td><td>±16.0</td></tr>
+              <tr><td>SHAYVERI v2.10.1</td><td>NNUE</td><td>LTC 90+0.5</td><td>3320.6</td><td>±30.3</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="note">SHAYVERI v2.10.1 / NNUE leads HCE by about <strong>+586.6 Elo at STC</strong> and <strong>+526.5 Elo at LTC</strong> in this anchored pool. Against v2.9.0 on the same anchored scale, it gained <strong>+67.0 Elo at STC</strong> and <strong>+50.3 Elo at LTC</strong>. It is above SF3000 at both time controls.</p>
+        <p class="note">Against v2.10.1 on the same anchored scale, SHAYVERI v3.0.0 gained <strong>TBD Elo at STC</strong> and <strong>TBD Elo at LTC</strong>. The v3.0.0 pool has eight engines instead of nine, because the HCE configuration no longer exists.</p>
       </div>
     </section>
 
@@ -427,27 +427,29 @@
         <div class="search-grid">
           <article class="detail-card"><h3>Core</h3><ul>
             <li>Iterative-deepening negamax with alpha-beta pruning, Principal Variation Search, and aspiration windows.</li>
-            <li>Transposition-table cutoffs, mate-distance pruning, check extensions, and internal iterative reductions.</li>
-            <li>Quiescence search with stand pat, legal check evasions at the depth floor, and TT reuse.</li>
+            <li>Transposition-table cutoffs, mate-distance pruning, fail-soft scores, and internal iterative reductions.</li>
+            <li>Quiescence search with corrected stand-pat scores, legal check evasions at the depth floor, and results stored in the TT.</li>
+            <li>Syzygy probing through Fathom: DTZ tables choose the root move, and WDL tables score positions inside the search.</li>
             <li>Terminal, repetition, fifty-move, and insufficient-material handling inside search.</li>
           </ul></article>
           <article class="detail-card"><h3>Pruning</h3><ul>
-            <li>Verified null-move pruning, reverse futility pruning, futility pruning, LMP, and history pruning.</li>
+            <li>Verified null-move pruning, reverse futility pruning, futility pruning, and late move pruning.</li>
             <li>Capture-only ProbCut searches test likely fail-highs before the full move loop.</li>
             <li>Late move reductions adapt to PV status, cut nodes, improving positions, move count, and history quality.</li>
-            <li>Singular extensions, double/triple extensions, multi-cut pruning, and reduced TT-move handling use excluded-move verification.</li>
-            <li>SEE, delta, futility, and promotion-aware gates constrain main search and quiescence pruning.</li>
+            <li>Singular extensions and multi-cut pruning use excluded-move verification.</li>
+            <li>SEE prunes losing captures in the main search and quiescence search, and delta pruning skips captures that cannot raise the score enough.</li>
           </ul></article>
           <article class="detail-card"><h3>Ordering And State</h3><ul>
-            <li>Staged TT, capture, promotion, killer, countermove, quiet, and losing-capture phases drive move ordering.</li>
+            <li>Staged TT, capture, promotion, killer, countermove, quiet, and losing-capture phases drive move ordering. The TT move is tried before any moves are generated.</li>
             <li>Gravity-based main, continuation, follow-up, and capture histories reward cutoffs and penalize failed moves.</li>
-            <li>Pawn-keyed correction history adjusts static evaluation and persists between searches.</li>
-            <li>A race-safe four-way cache-line transposition table stores bounds, moves, and reusable static evaluations.</li>
+            <li>Pawn-keyed correction history adjusts static evaluation in both searches and persists between moves.</li>
+            <li>A lockless four-way cache-line transposition table stores bounds, moves, and reusable static evaluations.</li>
           </ul></article>
           <article class="detail-card"><h3>Time Management</h3><ul>
             <li>Soft and hard limits account for the remaining clock, increment, moves to go, and move overhead.</li>
             <li>The soft limit adapts to best-move stability, score drops, root node share, and multi-depth evaluation stability.</li>
             <li>A hard timer enforces the absolute clock ceiling while low-clock sudden-death controls use an emergency survival cap.</li>
+            <li>Forced moves are played after a short search.</li>
             <li>Fixed move time, minimum thinking time, pondering, <code>ponderhit</code>, and timed Lazy SMP share the same stop policy.</li>
           </ul></article>
         </div>
@@ -459,15 +461,18 @@
         <div class="section-head">
           <div><p class="eyebrow">04 / Evaluation</p><h2>NNUE Evaluation</h2></div>
         </div>
-        <p class="section-copy">The v3 development engine requires NNUE. The default net is embedded; <code>EvalFile</code> selects a compatible external network.</p>
+        <p class="section-copy">NNUE is the only evaluation. The default network is embedded, and the UCI option <code>EvalFile</code> selects a compatible external network instead.</p>
         <div class="evaluation-grid">
-          <article class="detail-card"><h3>NNUE Evaluation</h3><ul>
-            <li>The embedded default is <code>SHAYVERI2_11_7.nnue</code>, a KB16x512 network using SCReLU.</li>
+          <article class="detail-card"><h3>Network</h3><ul>
+            <li>The embedded default is <code>SHAYVERI3_0_7.nnue</code>, a KB16x512 network using SCReLU.</li>
             <li>Side-relative Chess768 features are split across 16 mirrored king buckets and a 512-unit hidden layer.</li>
-            <li>Two perspective accumulators are refreshed or incrementally updated through make/unmake search.</li>
-            <li>Scalar and AVX2 inference paths evaluate the same network format.</li>
+            <li>It was trained on external data in two stages: Net1 continued the v2.10 network on T80 and Stockfish-oriented data, then Net7 continued Net1 on the Stockfish-oriented data alone. The training data are not included in the repository.</li>
+          </ul></article>
+          <article class="detail-card"><h3>Runtime</h3><ul>
+            <li>Two perspective accumulators are updated incrementally, and only when a position needs them.</li>
+            <li>Scalar and AVX2 inference paths return identical scores for the same network.</li>
             <li>The UCI option <code>EvalFile</code> accepts compatible Chess768, KB8, and KB16 networks with 256 or 512 hidden units.</li>
-            <li>The published v2.10.1 network followed a two-stage continuation: Net1 was warm-started from <code>SHAYVERI2_5_0.nnue</code> on external RobotMoon/Stockfish data, then Net4 was warm-started from Net1 using 45% corrected SHAYVERI self-play data and 55% frozen Net1 external data. The training data are not included in the repository.</li>
+            <li>A network that fails to load leaves the active one in place.</li>
           </ul></article>
         </div>
       </div>
@@ -488,6 +493,10 @@
         <dl class="option-list">
           <div class="option"><dt>EvalFile</dt><dd>Specifies the path to a compatible external NNUE network. The embedded default is used when left unchanged.</dd></div>
         </dl>
+        <h3 class="option-group">Endgame Tablebases</h3>
+        <dl class="option-list">
+          <div class="option"><dt>SyzygyPath</dt><dd>Sets the folder holding the Syzygy tables. Separate several folders with <code>;</code> on Windows and <code>:</code> elsewhere. Probing is off by default.</dd></div>
+        </dl>
         <h3 class="option-group">Opening Book</h3>
         <dl class="option-list">
           <div class="option"><dt>OwnBook</dt><dd>Toggles use of SHAYVERI's built-in opening book.</dd></div>
@@ -507,7 +516,7 @@
         <div class="section-head">
           <div><p class="eyebrow">06 / Usage</p><h2>Build And Use</h2></div>
         </div>
-        <p class="section-copy">Builds require C++20 and a modern x86-64 CPU with BMI/BMI2, LZCNT, and POPCNT. Keep <code>SHAYVERI2_11_7.nnue</code> at the repository root so it can be embedded during compilation. At runtime, the UCI option <code>EvalFile</code> can select a compatible external network instead.</p>
+        <p class="section-copy">Builds require C++20 and a modern x86-64 CPU with BMI/BMI2, LZCNT, and POPCNT. Keep <code>SHAYVERI3_0_7.nnue</code> at the repository root so it can be embedded during compilation. At runtime, the UCI option <code>EvalFile</code> can select a compatible external network instead.</p>
         <div class="terminal-grid">
           <article>
           <div class="terminal">
@@ -539,8 +548,8 @@
           <div><p class="eyebrow">07 / Quality</p><h2>Verification</h2></div>
         </div>
           <ul class="section-copy">
-            <li>Rules and state: perft, FEN validation, make/unmake roundtrips, en-passant, SEE, evaluation symmetry, and draw handling.</li>
-            <li>Search: checked quiescence, node and move restrictions, transposition-table safety, time-manager policy, and tactical regressions.</li>
+            <li>Rules and state: perft, FEN validation, make/unmake roundtrips, en-passant, SEE, NNUE symmetry, NNUE accumulator updates, and draw handling.</li>
+            <li>Search: checked quiescence, node and move restrictions, transposition-table safety, time-manager policy, Syzygy probing, and tactical regressions.</li>
             <li>Protocol and concurrency: UCI handshake, opening-book behavior, deterministic single-thread search, timed Lazy SMP, and pondering.</li>
             <li>Tooling: strict warning-clean compilation, focused clang-tidy checks, bench-signature validation, and datagen output checks.</li>
           </ul>
@@ -555,34 +564,15 @@
   <footer>
     <div class="shell footer-inner">
       <img class="footer-mark" src="assets/logo/icon-dark.svg" alt="">
-      <span>SHAYVERI v2.10.1, built by Shahyar Anfaz and Averi Wylie.</span>
+      <span>SHAYVERI v3.0.0, built by Shahyar Anfaz and Averi Wylie.</span>
     </div>
   </footer>
   <script>
     const header = document.querySelector(".topbar");
     const hero = document.querySelector(".hero");
-    const lockup = document.querySelector(".name-lockup");
-    const expandedName = document.querySelector(".expanded-name");
     const updateHeader = () => header.classList.toggle("is-visible", hero.getBoundingClientRect().bottom <= 0);
-    const fitExpandedName = () => {
-      const targetWidth = lockup.getBoundingClientRect().width;
-      expandedName.style.width = "max-content";
-      expandedName.style.fontSize = "";
-      expandedName.style.letterSpacing = "0px";
-      const baseSize = parseFloat(getComputedStyle(expandedName).fontSize);
-      const naturalWidth = expandedName.getBoundingClientRect().width;
-      const fittedSize = Math.min(baseSize * 1.8, baseSize * targetWidth / naturalWidth);
-      expandedName.style.fontSize = `${fittedSize}px`;
-      const fittedWidth = expandedName.getBoundingClientRect().width;
-      const characters = Math.max(1, expandedName.textContent.length - 1);
-      expandedName.style.letterSpacing = `${(targetWidth - fittedWidth) / characters}px`;
-      expandedName.style.width = `${targetWidth}px`;
-    };
     updateHeader();
-    fitExpandedName();
     window.addEventListener("scroll", updateHeader, { passive: true });
-    window.addEventListener("resize", fitExpandedName);
-    document.fonts?.ready.then(fitExpandedName);
   </script>
 </body>
 </html>

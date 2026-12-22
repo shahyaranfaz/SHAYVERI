@@ -6,39 +6,42 @@
   </picture>
 </h1>
 
-[Website](https://shahyaranfaz.github.io/SHAYVERI/) | [Download v2.10.1](https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v2.10.1)
+[Website](https://shahyaranfaz.github.io/SHAYVERI/) | [Download v3.0.0](https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v3.0.0)
 
-SHAYVERI is a UCI-compliant C++20 chess engine with a classical search core and
-embedded NNUE evaluation. As of v3.0.0, SHAYVERI is NNUE-only. The current
-public strength numbers come from controlled multi-engine round-robin gauntlets
-analyzed with Ordo. They are pool-relative, anchored to fixed-strength `SF2850`
-and `SF3000`, and should not be read as universal CCRL ratings.
+SHAYVERI is a UCI-compliant C++20 chess engine with a classical search core,
+embedded NNUE evaluation, and Syzygy tablebase support. As of v3.0.0, SHAYVERI
+is NNUE-only. The current public strength numbers come from controlled 
+multi-engine round-robin gauntlets analyzed with Ordo. They are pool-relative,
+anchored to fixed-strength `SF2850`and `SF3000`, and should not be read as 
+universal CCRL ratings.
 
-The current release is `SHAYVERI v2.10.1`, which embeds `SHAYVERI2_10_4.nnue`
+The current release is `SHAYVERI v3.0.0`, which embeds `SHAYVERI3_0_7.nnue`
 as its default network. The versioning scheme is explained in
-[`docs/VERSIONING.md`](docs/VERSIONING.md).
+[`docs/VERSIONING.md`](docs/VERSIONING.md). Recommended settings for engine
+matches and rating lists are in [`docs/TESTERS.md`](docs/TESTERS.md).
 
 ## Elo results
 
 |           Engine | Evaluation | Time control | Rating |   Error |
 |-----------------:|-----------:|-------------:|-------:|--------:|
+|  SHAYVERI v3.0.0 |       NNUE |   STC 10+0.1 |    TBD |     TBD |
+|  SHAYVERI v3.0.0 |       NNUE |   LTC 90+0.5 |    TBD |     TBD |
 | SHAYVERI v2.10.1 |       NNUE |   STC 10+0.1 | 3261.4 | +/-16.0 |
 | SHAYVERI v2.10.1 |       NNUE |   LTC 90+0.5 | 3320.6 | +/-30.3 |
 
-The unchanged v2.10.1 engine configuration is about +586.6 Elo over HCE at STC
-and +526.5 Elo at LTC in this anchored pool. Against the identically anchored v2.9.0
-results, it gained +67.0 Elo at STC and +50.3 Elo at LTC.
+Against the identically anchored v2.10.1 results, v3.0.0 gained TBD Elo at STC
+and TBD Elo at LTC. The v3.0.0 pool has eight engines instead of nine, because
+the HCE configuration no longer exists.
 
 ## Architecture
 
-The historical v2.10 diagram below maps the UCI interface, opening book,
-search, position state, and the former HCE/NNUE paths. Current v3 development
-uses NNUE exclusively. Select it to open
-the full-resolution version.
+The diagram below follows a search from the UCI session through the search
+threads to move generation and NNUE evaluation. Select it to open the
+full-resolution version.
 
 <p align="center">
   <a href="docs/architecture.png">
-    <img src="docs/architecture.png" alt="SHAYVERI engine architecture diagram" width="900">
+    <img src="docs/architecture.png" alt="SHAYVERI v3.0.0 architecture: the UCI session starts search threads, which use the time manager, transposition table, Syzygy tablebases, chess position code, and NNUE evaluation" width="900">
   </a>
 </p>
 
@@ -64,7 +67,7 @@ searches, then rebuilds it using the collected profile. This machine-native
 build takes longer but provides the best local performance. Release binaries
 remain portable non-PGO builds.
 
-The development default net, `SHAYVERI2_11_7.nnue`, is automatically embedded into the
+The default net, `SHAYVERI3_0_7.nnue`, is automatically embedded into the
 binary while building. Hence, the `.nnue` file must be at root-level only
 while building. At runtime, the UCI option `EvalFile` can be used to load
 a compatible external network instead.
@@ -85,32 +88,37 @@ go movetime 1000
 
 - Negamax with alpha-beta pruning and Principal Variation Search
 - Iterative deepening with aspiration windows
+- Fail-soft scores in the main search and quiescence search
 - Quiescence search with legal check evasions at the depth floor
 - Mate-distance pruning and transposition-table cutoffs with reusable static
   evaluations
-- Null move pruning
+- Null move pruning with verification at high depth
 - Capture-only ProbCut searches
 - Internal iterative reductions (IIR)
 - Late move reductions (LMR), including improving and cut-node-aware reductions
 - Late move pruning (LMP)
-- Singular, double, and triple extensions, multi-cut pruning, and reduced TT
-  moves from excluded-move verification
+- Singular extensions and multi-cut pruning from excluded-move verification
 - Futility pruning and reverse futility pruning
-- History pruning
-- Delta pruning
-- SEE (Static Exchange Evaluation) for move ordering
+- Delta pruning in quiescence search
+- SEE (Static Exchange Evaluation) for capture ordering and for pruning losing
+  captures
 - Staged TT, capture, promotion, killer, countermove, quiet, and losing-capture
-  move ordering
+  move ordering, with the TT move tried before moves are generated
 - Gravity-based main, continuation, follow-up, and capture histories
-- Pawn-keyed static-evaluation correction history persisted between searches
-- Race-safe four-way cache-line transposition table with Zobrist hashing
+- Pawn-keyed static-evaluation correction history, used in the main search and
+  quiescence search and persisted between searches
+- Lockless four-way cache-line transposition table with Zobrist hashing
+- Syzygy tablebase probing through Fathom, with DTZ at the root and WDL inside
+  the search
 - Repetition detection (2-fold during search, 3-fold draw claim)
 - Terminal, fifty-move, and insufficient-material handling inside search
-- Lazy SMP with shared TT for timed multi-threaded search
+- Lazy SMP with a shared TT, histories kept per thread, and a vote on the final
+  move, for timed multi-threaded search
 - Soft and hard time limits based on clock, increment, moves to go, minimum
   thinking time, and move overhead
 - Soft-limit scaling from best-move stability, score drops, root node share,
   and multi-depth evaluation stability
+- Short searches for forced moves
 - Hard timer enforcement, low-clock sudden-death protection, fixed move time,
   and ponder integration
 
@@ -123,10 +131,10 @@ active network. `UseNNUE` and `EvalFile=<hce>` are no longer supported.
 The supported NNUE architectures, binary formats, embedding behavior, and
 compatibility policy are documented in [`docs/NNUE.md`](docs/NNUE.md).
 
-The development embedded default, `SHAYVERI2_11_7.nnue`, is a `KB16x512` network: Chess768
+The embedded default, `SHAYVERI3_0_7.nnue`, is a `KB16x512` network: Chess768
 features split across 16 mirrored king buckets, a 512-wide hidden layer, and
-SCReLU activation. Search keeps both perspectives in incrementally updated
-accumulators as moves are made and unmade.
+SCReLU activation. Search keeps both perspectives in accumulators, which are
+updated incrementally and only when a position needs them.
 
 Scalar and AVX2 inference paths evaluate the same network format.
 
@@ -135,11 +143,12 @@ networks with 256 or 512 hidden units. Select one through the UCI option
 `EvalFile`. Changing the network clears the transposition table and persistent
 search histories.
 
-The current public NNUE line was produced through two continuation stages. Net1
-was warm-started from `SHAYVERI2_5_0.nnue` on external RobotMoon/Stockfish data.
-Net4 was then warm-started from Net1 using a deterministic batch mix of 45%
-corrected SHAYVERI self-play data and 55% frozen Net1 external data.
-The training data are not included in this repository.
+The current network was produced through two continuation stages, both on
+external data only. Net1 was warm-started from the v2.10 network,
+`SHAYVERI2_10_4.nnue`, on a mix of T80 and Stockfish-oriented data. Net7 was then
+warm-started from Net1 on the Stockfish-oriented data alone. The full lineage is
+recorded in [`docs/NNUE_HISTORY.md`](docs/NNUE_HISTORY.md). The training data are
+not included in this repository.
 
 ## Opening book
 
@@ -175,6 +184,11 @@ make -C scripts/opening_book run_all
 
 - `EvalFile`: specify the path to a compatible external NNUE network. The
   embedded default is used when left unchanged.
+
+### Endgame tablebases
+
+- `SyzygyPath`: set the folder holding the Syzygy tables. Separate several
+  folders with `;` on Windows and `:` elsewhere. Probing is off by default.
 
 ### Opening book
 
@@ -213,16 +227,22 @@ make test
 - En-passant legality edge cases adapted from `niklasf/python-chess`.
 - SEE regression checks.
 - NNUE symmetry checks on vertically mirrored, colour-swapped positions.
-- Transposition-table safety checks.
-- Time-manager policy checks covering adaptive scaling, safe clock ceilings, and
-  no-increment survival.
+- NNUE accumulator checks against full refreshes, including long random games,
+  and scalar against AVX2 inference checks.
+- Attack-table and transposition-table safety checks.
+- Time-manager policy checks covering adaptive scaling, safe clock ceilings,
+  forced moves, and no-increment survival.
 - Search regression checks covering terminal positions, draw rules, checked
-  qsearch, `searchmoves`, fixed-node limits, and root node-share callbacks.
+  qsearch, `searchmoves`, fixed-node limits, root node-share callbacks, pruning,
+  correction history, and thread voting.
+- Syzygy checks on bundled three-piece tables, covering root moves, in-search
+  scores, the fifty-move rule, and `SyzygyPath` changes.
 - Datagen checks covering CLI execution, summaries, completion markers, and
   plain/Bullet record integrity.
 - UCI checks covering handshake, fixed-depth search, the mandatory bench node
   signature, opening-book on/off behavior, and deterministic `Threads=1`
   search.
-- Timed Lazy SMP and ponder integration checks covering `ponderhit` and `stop`.
+- Timed Lazy SMP and ponder integration checks covering `ponderhit`, `stop`,
+  repeating time controls, and nearly expired clocks.
 - Tactical mate-in-1 regression positions adapted from
   `StuartRiffle/JaglavakTestData`.

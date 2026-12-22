@@ -194,10 +194,3 @@ owns:
 
 Do not consume a shard as complete unless the pipeline-level completion marker
 and datagen DONE marker agree.
-
-## Historical HCE comparisons
-
-The v3.0.0 development engine has no HCE evaluator. Current datagen always
-uses NNUE. Preserve older HCE-generated corpus provenance and training history;
-removing the evaluator does not invalidate existing datasets. For historical
-comparisons, use a separately frozen HCE-capable binary.

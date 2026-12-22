@@ -22,6 +22,40 @@ the same pool, though with 200 games per pairing at STC and 100 games per
 pairing at LTC. The framework is described in
 [`scripts/historical_pin/README.md`](../scripts/historical_pin/README.md).
 
+## CCRL Contention Era
+
+### v3.0.0 - NNUE-Only Engine and Search Overhaul
+
+**Default network:** embedded `SHAYVERI3_0_7.nnue`.
+
+- Removed the handcrafted evaluation and the `UseNNUE` UCI option.
+- Promoted a new KB16x512 network trained on external data only: v3.0 Net1 was
+  warm-started from `SHAYVERI2_10_4.nnue`, then Net7 was warm-started from Net1
+  using five Stockfish-oriented files.
+- Reworked Lazy SMP. The transposition table is now lockless, helper threads
+  start immediately and keep their histories between moves, and every thread
+  votes on the final move.
+- Added Syzygy tablebase probing through Fathom and the UCI option
+  `SyzygyPath`. DTZ tables choose the root move, and WDL tables score positions
+  inside the search.
+- Improved single-thread speed by `+24.8%` on the same machine, from `1,828` to
+  `2,281` thousand nodes per second, by trying the hash move before generating
+  moves and pruning moves without making them.
+- Deferred NNUE accumulator updates until a position needs them and moved AVX2
+  SCReLU inference to 16-bit lanes with identical scores.
+- Stored quiescence results and static evaluations in the transposition table,
+  returned fail-soft scores, and improved root move ordering and the handling of
+  interrupted iterations.
+- Fixed pawn correction history and extended it to quiescence search.
+- Fixed false draw scores in null-move searches, false stalemates caused by
+  pruning, and repetition detection after null moves and double pawn pushes.
+- Fixed lost `stop` commands, `searchmoves` parsing, expired clocks, and delayed
+  `bestmove` output. Forced moves are now played after a short search.
+- Counted depth-zero nodes once instead of twice, so reported NPS is lower than
+  in earlier versions for the same work.
+- Recorded `TBD` at STC and `TBD` at LTC, improvements of TBD STC and TBD LTC
+  over v2.10.1 on the same anchors, in a pool without the HCE configuration.
+
 ## NNUE Era
 
 ### v2.10.1 - Branding Overhaul

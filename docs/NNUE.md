@@ -17,7 +17,7 @@ unsupported, not a removed historical format.
 |     v3 |      `KB8x256-L` |  6,144 |    256 |       SCReLU |                          one linear |                v2.2.0 |      YES |
 |     v3 |      `KB8x512-L` |  6,144 |    512 |       SCReLU |                          one linear |                 never |      YES |
 |     v3 |     `KB16x256-L` | 12,288 |    256 |       SCReLU |                          one linear |                v2.4.0 |      YES |
-|     v3 |     `KB16x512-L` | 12,288 |    512 |       SCReLU |                          one linear |          v2.5-v2.10.1 |      YES |
+|     v3 |     `KB16x512-L` | 12,288 |    512 |       SCReLU |                          one linear |  v2.5-v2.10.1, v3.0.0 |      YES |
 |     v4 |    `KB16x512-L8` | 12,288 |    512 |       SCReLU | eight linear, chosen by piece count |                 never |      YES |
 
 While a shared format number may imply that two networks belong to the same
@@ -48,9 +48,15 @@ region:
 Chess768 input * king bucket
 ```
 
-The king mapping is horizontally symmetric. KB8 uses eight king regions and
-KB16 uses sixteen. Moving a king can change the active feature block for its
-perspective, requiring that perspective to be refreshed.
+The king mapping is horizontally symmetric: when a perspective's king stands on
+files e-h, every square it sees is mirrored left to right. Files therefore form
+four pairs (a/h, b/g, c/f, d/e). KB8 combines them with the two halves of the
+board, and KB16 combines them with four pairs of ranks.
+
+A king move can change its own perspective's active feature block, so that
+perspective is refreshed from the board. The other perspective is updated
+incrementally unless the king castled or captured, in which case both are
+refreshed.
 
 ### Material Output Buckets
 
@@ -66,14 +72,28 @@ evaluated at runtime.
 
 ## Evaluation
 
+As of v3.0.0, NNUE is SHAYVERI's only evaluation. The engine does not start
+without a valid network.
+
 Each position has one accumulator per perspective. Evaluation orders them as
 side-to-move and non-side-to-move, applies the network activation, concatenates
-the results, and evaluates the selected output head.
+the results, and evaluates the selected output head:
+
+```text
+clipped ReLU: a(x) = clamp(x, 0, 255)
+SCReLU:       a(x) = floor(clamp(x, 0, 255)^2 / 255)
+score = (sum(a(x) * output_weight) + output_bias) * 400 / (255 * 255)
+```
+
+Search records each move's accumulator update and applies it only when the
+position needs an evaluation or a child search. Positions that return earlier,
+such as on a transposition-table hit, never pay for it.
 
 SHAYVERI provides scalar and AVX2 evaluators. Both consume the same quantized
-network and must return bit-identical integer scores. Accumulator updates are
-checked against full refreshes across quiet moves, captures, promotions,
-castling, en passant, and king moves.
+network and must return bit-identical integer scores. The AVX2 path computes
+SCReLU in 16-bit lanes. Accumulator updates are checked against full refreshes
+across quiet moves, captures, promotions, castling, en passant, and king moves,
+and over long random games.
 
 ## Binary formats
 
@@ -170,6 +190,9 @@ using `src/tools/embed_nnue.cpp`. This tool copies the `.nnue` file into a
 generated C++ byte array and is format-agnostic. Embedded and external
 networks use the same runtime parser and therefore have identical
 compatibility.
+
+The UCI option `EvalFile` replaces the embedded network at runtime. A file that
+fails to load leaves the active network in place.
 
 ## Historical Compatibility
 
