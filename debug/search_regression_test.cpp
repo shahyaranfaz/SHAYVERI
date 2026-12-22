@@ -244,6 +244,32 @@ void test_interrupted_iteration_keeps_better_move() {
            "interrupted iterations always discarded their better move");
 }
 
+void test_thread_result_selection() {
+    const Move a = create_move(12, 28);
+    const Move b = create_move(11, 27);
+    const auto pick = [](std::vector<SearchResult> results) {
+        return SearchDetail::select_thread_result(results);
+    };
+    const auto result = [](Move move, int score, int depth) {
+        return SearchResult{.best_move = move, .score = score, .depth = depth};
+    };
+    expect(pick({result(a, 20, 12)}) == 0, "single thread was not selected");
+    expect(pick({result(a, 20, 12), result(a, 20, 12)}) == 0,
+           "an equal helper displaced the main thread");
+    expect(pick({result(a, 20, 12), result(b, 22, 13), result(b, 21, 13)}) == 1,
+           "agreeing deeper helpers did not outvote the main thread");
+    expect(pick({result(a, 20, 14), result(a, 18, 13), result(b, 25, 12)}) == 0,
+           "one shallow optimistic helper outvoted the majority");
+    expect(pick({result(a, 20, 12), result(b, Tune::MATE_SCORE - 5, 9)}) == 1,
+           "a proven win was ignored");
+    expect(pick({result(a, -Tune::MATE_SCORE + 4, 12), result(b, -300, 11)}) == 1,
+           "a proven loss was preferred over a playable move");
+    expect(pick({result(a, Tune::TB_SCORE, 0), result(b, 50, 20)}) == 0,
+           "an exact tablebase root answer was outvoted");
+    expect(pick({result(MOVE_NONE, 0, 0), result(b, 10, 3)}) == 1,
+           "an empty main result was kept over a helper's move");
+}
+
 // Helpers keep their histories between moves, and clearing restores a fresh state.
 void test_worker_history_retention() {
     Board board = board_from_fen(
@@ -474,6 +500,8 @@ int main(int argc, char **argv) {
     std::cout << "[PASS] iteration callback\n";
     test_interrupted_iteration_keeps_better_move();
     std::cout << "[PASS] interrupted iteration result\n";
+    test_thread_result_selection();
+    std::cout << "[PASS] thread result selection\n";
     test_worker_history_retention();
     std::cout << "[PASS] worker history retention\n";
     test_concurrent_context_isolation();

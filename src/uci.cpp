@@ -33,6 +33,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <latch>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -319,6 +320,23 @@ static void write_search_output(const char *output, int size, std::size_t capaci
         static_cast<std::size_t>(size), capacity - 1);
     std::fwrite(output, 1, bytes, stdout);
     std::fflush(stdout);
+}
+
+// Reports a helper's result so the last score and PV match the move played.
+static void print_selected_result(const SearchResult &result) {
+    std::string score = "cp " + std::to_string(result.score);
+    if (std::abs(result.score) > Tune::MATE_SCORE - Tune::MAX_PLY) {
+        const int moves = (Tune::MATE_SCORE - std::abs(result.score) + 1) / 2;
+        score = "mate " + std::to_string(result.score < 0 ? -moves : moves);
+    }
+    std::lock_guard<std::mutex> output_lock(uci_output_mutex);
+    std::cout << "info depth " << result.depth
+              << " seldepth " << result.selective_depth
+              << " score " << score
+              << " nodes " << uci_search_context.nodes.load()
+              << " tbhits " << uci_search_context.tb_hits.load()
+              << " pv " << move_to_uci(result.best_move) << "\n";
+    std::cout.flush();
 }
 
 static std::string ponder_suffix(const Board &b, Move best) {
@@ -673,15 +691,21 @@ int main(int argc, char **argv) {
                 continue;
             }
 
-            // Lazy SMP helper threads share the global atomic TT. Their final
-            // root result is discarded because they contribute by populating
-            // the hash for the main thread.
+            // Lazy SMP helper threads share the global atomic TT. The main thread
+            // stops them, waits for their results, and lets every thread vote.
+            struct HelperResults {
+                explicit HelperResults(int threads)
+                    : results(static_cast<std::size_t>(threads)), pending(threads - 1) {}
+                std::vector<SearchResult> results;
+                std::latch pending;
+            };
+            const auto shared = std::make_shared<HelperResults>(num_thr);
             for (int t = 1; t < num_thr; ++t) {
                 smp_threads.push_back(
-                    std::thread([b_copy, rep, t, searchmoves, root_depth]() mutable {
+                    std::thread([b_copy, rep, t, searchmoves, root_depth, shared]() mutable {
                         SearchWorker &worker =
                             uci_search_workers[static_cast<std::size_t>(t)];
-                        search(
+                        shared->results[static_cast<std::size_t>(t)] = search(
                             uci_search_context, worker, b_copy, root_depth,
                             SearchRequest{
                                 .repetition = rep,
@@ -689,6 +713,7 @@ int main(int argc, char **argv) {
                                 .retain_worker_history = true,
                                 .root_bias = t,
                             });
+                        shared->pending.count_down();
                     })
                 );
             }
@@ -697,7 +722,7 @@ int main(int argc, char **argv) {
             smp_threads.insert(
                 smp_threads.begin(),
                 std::thread([b_copy, rep, searchmoves, real_tc, hard_ms, pondering, root_depth,
-                             book_info_search, book_move, time_manager]() mutable {
+                             book_info_search, book_move, time_manager, shared]() mutable {
                     const Board root_board = b_copy;
                     SearchWorker &worker = uci_search_workers[0];
 
@@ -772,6 +797,15 @@ int main(int argc, char **argv) {
                     timer_cv.notify_one();
                     uci_search_context.stop = true;
                     timer.join();
+
+                    shared->pending.wait();
+                    shared->results[0] = result;
+                    const std::size_t selected =
+                        SearchDetail::select_thread_result(shared->results);
+                    if (selected != 0) {
+                        result = shared->results[selected];
+                        if (!book_info_search) print_selected_result(result);
+                    }
 
                     if (book_info_search)
                         result.best_move = book_move;

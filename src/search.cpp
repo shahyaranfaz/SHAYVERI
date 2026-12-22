@@ -80,6 +80,54 @@ SearchDetail::SingularSearchDecision SearchDetail::classify_singular_search(
     return {};
 }
 
+std::size_t SearchDetail::select_thread_result(
+    std::span<const SearchResult> results) {
+    const SearchResult &main_result = results[0];
+    // A main result without a searched depth is an exact tablebase answer.
+    if (main_result.best_move != MOVE_NONE && main_result.depth == 0) return 0;
+
+    int min_score = INF;
+    for (const SearchResult &r : results)
+        if (r.best_move != MOVE_NONE) min_score = std::min(min_score, r.score);
+
+    // Each thread backs its move in proportion to depth and relative score.
+    const auto weight = [min_score](const SearchResult &r) {
+        return r.best_move == MOVE_NONE ? I64{0}
+            : static_cast<I64>(r.score - min_score + 14) * r.depth;
+    };
+    const auto votes = [&](Move move) {
+        I64 total = 0;
+        for (const SearchResult &r : results)
+            if (r.best_move == move) total += weight(r);
+        return total;
+    };
+
+    std::size_t best = 0;
+    for (std::size_t i = 1; i < results.size(); ++i) {
+        const SearchResult &candidate = results[i];
+        const SearchResult &current = results[best];
+        if (candidate.best_move == MOVE_NONE) continue;
+        if (current.best_move == MOVE_NONE) {
+            best = i;
+            continue;
+        }
+        // Proven results are compared directly: fastest win, slowest loss.
+        if (std::abs(candidate.score) >= TB_THRESHOLD
+            || std::abs(current.score) >= TB_THRESHOLD) {
+            if (candidate.score > current.score) best = i;
+            continue;
+        }
+        const I64 candidate_votes = votes(candidate.best_move);
+        const I64 current_votes = votes(current.best_move);
+        if (candidate_votes > current_votes
+            || (candidate_votes == current_votes
+                && candidate.best_move == current.best_move
+                && weight(candidate) > weight(current)))
+            best = i;
+    }
+    return best;
+}
+
 I16 SearchDetail::clamp_history_value(int value) {
     return static_cast<I16>(std::clamp(
         value,

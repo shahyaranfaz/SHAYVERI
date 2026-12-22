@@ -6,6 +6,7 @@
 #include "tt.h"
 
 #include <atomic>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <span>
@@ -104,6 +105,10 @@ SingularSearchDecision classify_singular_search(
 
 I16 clamp_history_value(int value);
 I16 gravity_history_update(I16 entry, int bonus, int history_max);
+
+// Chooses among the results of threads that searched the same root. Index 0 is
+// the main thread; helpers win only by outvoting it.
+std::size_t select_thread_result(std::span<const SearchResult> results);
 
 } // namespace SearchDetail
 
