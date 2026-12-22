@@ -43,6 +43,33 @@ static bool deferred_accumulators_match_refresh(StackInfo *ss) {
     return true;
 }
 
+// Quiescence must publish its bound without displacing a deeper result.
+static bool qsearch_stores_result(SearchContext &context, TranspositionTable &table,
+                                  StackInfo *ss) {
+    Board board;
+    if (!set_from_fen(board, "4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1")) return false;
+    U64 repetition[MAX_PLY * 2]{PositionRules::repetition_key(board)};
+    const auto run = [&] {
+        SearchThreadState thread;
+        ss->pending_undo = nullptr;
+        ss->acc.refresh(board);
+        return qsearch(context, thread, board, -INF, INF, qs_start_depth, 0, ss,
+                       repetition, 1);
+    };
+    table.clear();
+    const int score = run();
+    const TTEntry *entry = table.probe(board.hash);
+    if (!entry || entry->depth != 0 || entry->flag != TT_EXACT || entry->score != score
+        || !entry->has_eval || move_to_uci(entry->best) != "e4d5")
+        return false;
+
+    table.clear();
+    table.store(board.hash, 9, INF - 1000, TT_UPPER, MOVE_NONE);
+    run();
+    entry = table.probe(board.hash);
+    return entry && entry->depth == 9;
+}
+
 int main(int argc, char **argv) {
     Zobrist::init();
     init_attacks();
@@ -118,4 +145,10 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     std::cout << "[PASS] Deferred accumulators match full refreshes\n";
+
+    if (!qsearch_stores_result(context, table, stack.get() + 2)) {
+        std::cerr << "[FAIL] Quiescence result storage\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Quiescence stores results without displacing deeper ones\n";
 }

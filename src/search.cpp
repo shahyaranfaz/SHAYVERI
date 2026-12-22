@@ -731,6 +731,12 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
 
     const TTEntry *tte = context.table.probe(b.hash);
 
+    // Quiescence results are stored at depth zero and never displace a deeper
+    // result for the same position, not even with an exact score.
+    const bool store_result = !tte || tte->depth <= 0;
+    const int original_alpha = alpha;
+    Move best_move = MOVE_NONE;
+
     // TT probe: use any stored result for immediate cutoffs
     if (tte && tte->depth >= 0 && usable_tt_score(tte->score, b.half_move)) {
         const TTEntry *e = tte;
@@ -811,11 +817,24 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
 
         if (search_stopped(context, thread)) return 0;
 
-        if (score >= beta) return score;
-        if (score > alpha) alpha = score;
+        if (score >= beta) {
+            if (store_result)
+                context.table.store(b.hash, 0, score_to_tt(score, ply), TT_LOWER,
+                                    m, stand_pat, !in_check);
+            return score;
+        }
+        if (score > alpha) {
+            alpha = score;
+            best_move = m;
+        }
     }
 
     if (in_check && legal_count == 0) return -MATE_SCORE + ply;
+
+    if (store_result)
+        context.table.store(b.hash, 0, score_to_tt(alpha, ply),
+                            alpha > original_alpha ? TT_EXACT : TT_UPPER,
+                            best_move, stand_pat, !in_check);
 
     return alpha;
 }
@@ -1164,7 +1183,8 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
                 update_correction_history(b, H, raw_static_eval, score, depth, TT_LOWER);
             if (ss->excluded_move == MOVE_NONE) {
                 int tt_s = score_to_tt(score, ply);
-                context.table.store(key, depth, tt_s, TT_LOWER, m);
+                context.table.store(key, depth, tt_s, TT_LOWER, m,
+                                    raw_static_eval, have_static_eval);
             }
             if (is_quiet) {
                 H.store_killer(ply, m);
@@ -1255,7 +1275,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
         int tt_s = score_to_tt(alpha, ply);
         context.table.store(key, depth, tt_s,
                             (alpha <= original_alpha) ? TT_UPPER : TT_EXACT,
-                            best_move);
+                            best_move, raw_static_eval, have_static_eval);
     }
 
     return alpha;
