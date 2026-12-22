@@ -54,6 +54,8 @@ public:
     SearchWorker(const SearchWorker &) = delete;
     SearchWorker &operator=(const SearchWorker &) = delete;
 
+    void clear_histories();
+
 private:
     struct Impl;
     std::unique_ptr<Impl> impl;
@@ -76,7 +78,8 @@ struct SearchRequest {
     std::span<const Move> root_moves{};
     IterCallback on_iteration{};
     bool emit_info      = false;
-    bool retain_history = false;
+    bool retain_history = false; // Use the context's persistent histories.
+    bool retain_worker_history = false; // Keep this worker's own histories.
     int root_bias       = 0;
 };
 

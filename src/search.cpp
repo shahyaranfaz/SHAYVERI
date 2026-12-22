@@ -223,10 +223,10 @@ struct SearchWorker::Impl {
     std::unique_ptr<SearchHeuristics> heuristics;
     std::unique_ptr<StackInfo[]> stack;
 
-    SearchHeuristics &prepare_histories() {
+    SearchHeuristics &prepare_histories(bool retain) {
         if (!heuristics)
             heuristics = std::make_unique<SearchHeuristics>();
-        else
+        else if (!retain)
             heuristics->clear();
         return *heuristics;
     }
@@ -267,6 +267,10 @@ void SearchContext::clear_histories() {
 
 SearchWorker::SearchWorker() : impl(std::make_unique<Impl>()) {}
 SearchWorker::~SearchWorker() = default;
+void SearchWorker::clear_histories() {
+    if (impl->heuristics) impl->heuristics->clear();
+}
+
 SearchWorker::SearchWorker(SearchWorker &&) noexcept = default;
 SearchWorker &SearchWorker::operator=(SearchWorker &&) noexcept = default;
 
@@ -1581,7 +1585,7 @@ SearchResult search(SearchContext &context,
     SearchThreadState &thread = worker.impl->prepare_thread();
     SearchHeuristics &heuristics = request.retain_history
         ? context.impl->histories()
-        : worker.impl->prepare_histories();
+        : worker.impl->prepare_histories(request.retain_worker_history);
     StackInfo *stack = worker.impl->prepare_stack();
     return search_impl(
         context, thread, b, max_depth, request, heuristics, stack);
@@ -1595,7 +1599,7 @@ SearchResult search_nodes(SearchContext &context,
         worker.impl->prepare_thread(true, max_nodes);
     SearchHeuristics &heuristics = request.retain_history
         ? context.impl->histories()
-        : worker.impl->prepare_histories();
+        : worker.impl->prepare_histories(request.retain_worker_history);
     StackInfo *stack = worker.impl->prepare_stack();
     return search_impl(
         context, thread, b, MAX_PLY - 1, request, heuristics, stack);

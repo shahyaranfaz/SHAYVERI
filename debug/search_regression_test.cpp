@@ -244,6 +244,22 @@ void test_interrupted_iteration_keeps_better_move() {
            "interrupted iterations always discarded their better move");
 }
 
+// Helpers keep their histories between moves, and clearing restores a fresh state.
+void test_worker_history_retention() {
+    Board board = board_from_fen(
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    const SearchRequest request{.retain_worker_history = true};
+    SearchWorker worker;
+    const auto nodes = [&] {
+        reset_search_state();
+        return search(test_context, worker, board, 8, request).nodes;
+    };
+    const U64 fresh = nodes();
+    expect(nodes() != fresh, "worker histories were not retained");
+    worker.clear_histories();
+    expect(nodes() == fresh, "cleared worker histories still affected the search");
+}
+
 void test_concurrent_context_isolation() {
     TranspositionTable first_tt;
     TranspositionTable second_tt;
@@ -458,6 +474,8 @@ int main(int argc, char **argv) {
     std::cout << "[PASS] iteration callback\n";
     test_interrupted_iteration_keeps_better_move();
     std::cout << "[PASS] interrupted iteration result\n";
+    test_worker_history_retention();
+    std::cout << "[PASS] worker history retention\n";
     test_concurrent_context_isolation();
     std::cout << "[PASS] concurrent context isolation\n";
     test_singular_search_decisions();

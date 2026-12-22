@@ -63,6 +63,11 @@ static std::vector<std::thread> smp_threads;
 static std::vector<SearchWorker> uci_search_workers;
 static SearchContext uci_search_context{TT};
 
+static void clear_search_histories() {
+    uci_search_context.clear_histories();
+    for (SearchWorker &worker : uci_search_workers) worker.clear_histories();
+}
+
 static int active_thread_limit() {
     return static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
 }
@@ -186,7 +191,7 @@ static void set_syzygy_path(const std::string &value) {
     if (path == "<empty>") {
         Tablebase::initialize(path);
         TT.clear();
-        uci_search_context.clear_histories();
+        clear_search_histories();
         g_syzygy_path = path;
         std::cout << "info string Syzygy cardinality 0\n";
         return;
@@ -206,7 +211,7 @@ static void set_syzygy_path(const std::string &value) {
     }
 
     TT.clear();
-    uci_search_context.clear_histories();
+    clear_search_histories();
     g_syzygy_path = path;
     std::cout << "info string Syzygy cardinality "
               << Tablebase::max_pieces() << "\n";
@@ -217,7 +222,7 @@ static bool handle_uci_option(const std::string &name, const std::string &value)
         {"Hash", resize_hash_option},
         {"ClearHash", [](const std::string &) {
             TT.clear();
-            uci_search_context.clear_histories();
+            clear_search_histories();
         }},
         {"Threads", [](const std::string &v) { parse_spin(v, 1, 512, g_num_threads); }},
         {"EvalFile", [](const std::string &v) {
@@ -228,7 +233,7 @@ static bool handle_uci_option(const std::string &name, const std::string &value)
             }
             g_eval_file = v;
             TT.clear();
-            uci_search_context.clear_histories();
+            clear_search_histories();
             NNUE::print_info();
         }},
         {"SyzygyPath", set_syzygy_path},
@@ -430,7 +435,7 @@ int main(int argc, char **argv) {
             if (!handle_uci_option(opt_name, value) &&
                 Tune::handle_setoption(opt_name, value)) {
                 TT.clear();
-                uci_search_context.clear_histories();
+                clear_search_histories();
             }
         }
 
@@ -447,7 +452,7 @@ int main(int argc, char **argv) {
             hash_history.clear();
             hash_history.push_back(PositionRules::repetition_key(b));
             TT.clear();
-            uci_search_context.clear_histories();
+            clear_search_histories();
             g_pondering.store(false);
         }
 
@@ -676,12 +681,12 @@ int main(int argc, char **argv) {
                     std::thread([b_copy, rep, t, searchmoves, root_depth]() mutable {
                         SearchWorker &worker =
                             uci_search_workers[static_cast<std::size_t>(t)];
-                        std::this_thread::sleep_for(std::chrono::milliseconds(2 * t));
                         search(
                             uci_search_context, worker, b_copy, root_depth,
                             SearchRequest{
                                 .repetition = rep,
                                 .root_moves = searchmoves,
+                                .retain_worker_history = true,
                                 .root_bias = t,
                             });
                     })
@@ -811,7 +816,7 @@ int main(int argc, char **argv) {
             // discard state that could warm one invocation relative to another.
             stop_search();
             TT.clear();
-            uci_search_context.clear_histories();
+            clear_search_histories();
             uci_search_context.stop = false;
 
             U64 total_nodes = 0;
