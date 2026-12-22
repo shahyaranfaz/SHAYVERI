@@ -605,61 +605,84 @@ private:
     int index_                 = 0;
 };
 
+// Returns the hash move before generating anything, and scores the ordinary
+// quiet moves only once they are reached. The board and stack must be back at
+// this node whenever next() is called.
 class MovePicker {
 public:
     MovePicker(Board &b, Move tt_move, Move excluded_move, int ply,
                const SearchHeuristics &history, StackInfo *ss)
-        : tt_move_(tt_move) {
-        const MoveList generated = generate_legal_moves(b);
-        for (int i = 0; i < generated.count; ++i) {
-            const Move move = generated.moves[i];
-            if (move == excluded_move) continue;
-            if (move == tt_move_) {
-                tt_available_ = true;
-                continue;
-            }
-
-            if (is_capture_or_promo(b, move)) {
-                int see_value = 0;
-                const int score =
-                    order_score(b, move, ply, history, ss, &see_value);
-                PickedMove scored{move, score, see_value};
-                const U8 index = add(scored);
-                if (move_promo(move) != NONE_PTYPE || see_value >= 0)
-                    good_captures_[good_count_++] = index;
-                else
-                    bad_captures_[bad_count_++] = index;
-                continue;
-            }
-
-            const int score = order_score(b, move, ply, history, ss);
-            PickedMove scored{move, score, 0};
-            const U8 index = add(scored);
-            if (is_special_quiet(move, ply, history, ss)) {
-                assert(special_count_ < 3);
-                special_quiets_[special_count_++] = index;
-            } else {
-                quiets_[quiet_count_++] = index;
-            }
-        }
-    }
+        : board_(b), history_(history), ss_(ss), ply_(ply), tt_move_(tt_move),
+          excluded_move_(excluded_move),
+          tt_available_(tt_move != excluded_move && is_legal_move(b, tt_move)) {}
 
     bool next(PickedMove &picked) {
         if (tt_available_) {
             tt_available_ = false;
+            tt_played_ = true;
             picked = {tt_move_, 0, 0};
             return true;
         }
+        if (!generated_) generate();
         if (next_best(good_captures_, good_count_, good_index_, picked))
             return true;
+        if (skip_quiets_) keep_checks(special_quiets_, special_count_, special_index_);
         if (next_best(special_quiets_, special_count_, special_index_, picked))
             return true;
+        if (skip_quiets_) keep_checks(quiets_, quiet_count_, quiet_index_);
+        if (!quiets_scored_) score_quiets();
         if (next_best(quiets_, quiet_count_, quiet_index_, picked))
             return true;
         return next_best(bad_captures_, bad_count_, bad_index_, picked);
     }
 
+    // From here on, return only the quiet moves that give check.
+    void skip_quiets() { skip_quiets_ = true; }
+    bool skipped_quiet() const { return skipped_quiet_; }
+
 private:
+    void generate() {
+        generated_ = true;
+        const MoveList generated = generate_legal_moves(board_);
+        for (int i = 0; i < generated.count; ++i) {
+            const Move move = generated.moves[i];
+            if (move == excluded_move_ || (tt_played_ && move == tt_move_)) continue;
+
+            if (is_capture_or_promo(board_, move)) {
+                int see_value = 0;
+                const int score =
+                    order_score(board_, move, ply_, history_, ss_, &see_value);
+                const U8 index = add({move, score, see_value});
+                if (move_promo(move) != NONE_PTYPE || see_value >= 0)
+                    good_captures_[good_count_++] = index;
+                else
+                    bad_captures_[bad_count_++] = index;
+            } else if (is_special_quiet(move, ply_, history_, ss_)) {
+                assert(special_count_ < 3);
+                special_quiets_[special_count_++] =
+                    add({move, order_score(board_, move, ply_, history_, ss_), 0});
+            } else {
+                quiets_[quiet_count_++] = add({move, 0, 0});
+            }
+        }
+    }
+
+    void score_quiets() {
+        quiets_scored_ = true;
+        for (int i = quiet_index_; i < quiet_count_; ++i) {
+            PickedMove &quiet = moves_[quiets_[i]];
+            quiet.score = order_score(board_, quiet.m, ply_, history_, ss_);
+        }
+    }
+
+    void keep_checks(U8 *stage, int &count, int index) {
+        int kept = index;
+        for (int i = index; i < count; ++i)
+            if (gives_check(board_, moves_[stage[i]].m)) stage[kept++] = stage[i];
+        skipped_quiet_ |= kept != count;
+        count = kept;
+    }
+
     static bool is_special_quiet(
         Move move, int ply, const SearchHeuristics &history, StackInfo *ss) {
         if (ply >= 0 && ply < MAX_PLY
@@ -694,8 +717,18 @@ private:
         return true;
     }
 
-    Move tt_move_      = MOVE_NONE;
-    bool tt_available_ = false;
+    Board &board_;
+    const SearchHeuristics &history_;
+    StackInfo *ss_;
+    int ply_;
+    Move tt_move_;
+    Move excluded_move_;
+    bool tt_available_;
+    bool tt_played_     = false;
+    bool generated_     = false;
+    bool quiets_scored_ = false;
+    bool skip_quiets_   = false;
+    bool skipped_quiet_ = false;
     PickedMove moves_[256];
     U8 good_captures_[256];
     U8 special_quiets_[3];
@@ -1139,30 +1172,35 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
     CaptureEntry captures_tried[256];
     int capture_tried_count = 0;
 
+    // Futility and late-move pruning drop every remaining quiet move that does
+    // not give check. Neither can stop applying partway through a node: only PV
+    // nodes, where both are off, raise alpha without a cutoff.
+    const bool can_prune = !pv_node && !in_check && ss->excluded_move == MOVE_NONE;
+    const int lmp_limit = Tune::lmp_base + Tune::lmp_mult * depth * depth;
+    const int futility_score = static_eval + Tune::fp_base + Tune::fp_mult * depth;
+    const bool futile = can_prune && depth <= Tune::fp_max_depth && futility_score <= alpha;
+    bool pruned_quiet = false;
+
     PickedMove picked;
-    while (move_picker.next(picked)) {
+    while (true) {
+        const bool prune_quiets = futile || (can_prune && legal_count > lmp_limit);
+        if (prune_quiets) move_picker.skip_quiets();
+        if (!move_picker.next(picked)) break;
+
         const Move m = picked.m;
         const bool is_quiet = !is_capture_or_promo(b, m);
         had_legal_move = true;
 
-        // Late-move, futility, and capture SEE pruning.
-        if (!pv_node && !in_check && ss->excluded_move == MOVE_NONE) {
-            const bool lmp_reject = is_quiet
-                && legal_count > Tune::lmp_base + Tune::lmp_mult * depth * depth;
-            const bool futility_reject = is_quiet
-                && depth <= Tune::fp_max_depth
-                && static_eval + Tune::fp_base + Tune::fp_mult * depth <= alpha;
-            const bool see_reject = !is_quiet
-                && move_promo(m) == NONE_PTYPE
-                && depth <= Tune::see_max_depth
-                && picked.see_value < Tune::see_margin * depth;
-            if ((lmp_reject || futility_reject || see_reject) && !gives_check(b, m)) {
-                if (futility_reject)
-                    best_score = std::max(
-                        best_score, static_eval + Tune::fp_base + Tune::fp_mult * depth);
-                continue;
-            }
+        // The hash move skips the picker's own filter, so check it here too.
+        if (is_quiet && prune_quiets && !gives_check(b, m)) {
+            pruned_quiet = true;
+            continue;
         }
+        const bool see_reject = can_prune && !is_quiet
+            && move_promo(m) == NONE_PTYPE
+            && depth <= Tune::see_max_depth
+            && picked.see_value < Tune::see_margin * depth;
+        if (see_reject && !gives_check(b, m)) continue;
 
         const int move_history = is_quiet ? quiet_history_score(b, m, ply, H, ss) : 0;
         const bool history_reject = Tune::history_pruning_threshold < 0
@@ -1319,6 +1357,10 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
             best_move = m;
         }
     }
+
+    pruned_quiet |= move_picker.skipped_quiet();
+    had_legal_move |= pruned_quiet;
+    if (futile && pruned_quiet) best_score = std::max(best_score, futility_score);
 
     if (legal_count == 0) {
         // Pruning every candidate proves no terminal result; retain fail-low.

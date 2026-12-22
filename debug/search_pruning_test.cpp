@@ -2,7 +2,10 @@
 #include "../src/search.cpp"
 #include "zobrist.h"
 
+#include <algorithm>
 #include <cstdlib>
+#include <random>
+#include <vector>
 
 using namespace SHAYVERI;
 
@@ -130,6 +133,68 @@ static bool root_records_static_eval(SearchContext &context, TranspositionTable 
     return true;
 }
 
+// The staged picker must return each legal move once, the hash move first, and
+// after skip_quiets() leave out exactly the quiet moves that do not give check.
+static bool picker_returns_expected_moves(const SearchHeuristics &history, StackInfo *ss) {
+    std::mt19937_64 rng(0x5069636B6572ULL);
+    for (int game = 0; game < 200; ++game) {
+        Board board;
+        if (!set_from_fen(board, game % 2 == 0
+                ? "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
+                : "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1"))
+            return false;
+        for (int ply = 0; ply < 40; ++ply) {
+            const MoveList legal = generate_legal_moves(board);
+            if (legal.count == 0) break;
+            const auto random_move = [&] {
+                return legal.moves[rng() % static_cast<U64>(legal.count)];
+            };
+            const Move hash_move = rng() % 4 == 0 ? static_cast<Move>(rng() & 0x1FFFF)
+                                                  : random_move();
+            const Move excluded = rng() % 4 == 0 ? hash_move : MOVE_NONE;
+            const U64 skip_after = rng() % 12;
+
+            MovePicker picker(board, hash_move, excluded, 1, history, ss);
+            std::vector<Move> returned;
+            PickedMove picked;
+            bool skipping = false;
+            while (true) {
+                if (!skipping && returned.size() == skip_after) {
+                    picker.skip_quiets();
+                    skipping = true;
+                }
+                if (!picker.next(picked)) break;
+                if (skipping && picked.m != hash_move && !is_capture_or_promo(board, picked.m)
+                    && !gives_check(board, picked.m))
+                    return false;
+                returned.push_back(picked.m);
+            }
+
+            bool missing_quiet = false;
+            for (int i = 0; i < legal.count; ++i) {
+                const Move move = legal.moves[i];
+                const auto times = std::count(returned.begin(), returned.end(), move);
+                const bool may_be_skipped = skipping && !is_capture_or_promo(board, move)
+                    && !gives_check(board, move);
+                if (move == excluded ? times != 0 : times > 1) return false;
+                if (move == excluded || times == 1) continue;
+                if (!may_be_skipped) return false;
+                missing_quiet = true;
+            }
+            if (picker.skipped_quiet() != missing_quiet) return false;
+            if (hash_move != excluded && is_legal_move(board, hash_move)
+                && returned.front() != hash_move)
+                return false;
+            for (const Move move : returned)
+                if (!is_legal_move(board, move)) return false;
+
+            Undo undo;
+            make_legal_move(board, random_move(), undo);
+        }
+    }
+    return true;
+}
+
 int main(int argc, char **argv) {
     Zobrist::init();
     init_attacks();
@@ -229,4 +294,10 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     std::cout << "[PASS] Root static evaluation is available to ply two\n";
+
+    if (!picker_returns_expected_moves(*history, stack.get() + 2)) {
+        std::cerr << "[FAIL] Staged picker lost, repeated or wrongly skipped a move\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Staged picker returns every expected move once\n";
 }
