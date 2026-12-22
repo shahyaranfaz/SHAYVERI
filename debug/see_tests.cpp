@@ -5,8 +5,10 @@
 #include "move_gen.h"
 #include "move_io.h"
 #include "see.h"
+#include "tune.h"
 #include "zobrist.h"
 
+#include <algorithm>
 #include <iostream>
 #include <random>
 #include <string>
@@ -19,6 +21,7 @@ using SHAYVERI::MoveList;
 using SHAYVERI::PieceType;
 using SHAYVERI::Rank;
 using SHAYVERI::Square;
+using SHAYVERI::U64;
 using SHAYVERI::NONE_PTYPE;
 using SHAYVERI::QUEEN;
 using SHAYVERI::ROOK;
@@ -67,6 +70,38 @@ static Move find_legal_move(Board &b, const std::string &uci) {
             return m;
     }
     return SHAYVERI::MOVE_NONE;
+}
+
+// Slow reference: resolve the exchange recursively, finding every attacker again
+// after each capture.
+static int recapture_gain(const Board &b, Square to, U64 occupied, SHAYVERI::Colour side,
+                          int standing_value) {
+    const U64 attackers = SHAYVERI::attackers_to(b, to, occupied)
+        & ~SHAYVERI::bb_square(to);
+    for (int type = SHAYVERI::PAWN; type <= SHAYVERI::KING; ++type) {
+        const U64 pieces =
+            attackers & b.bit_boards[type + (side == SHAYVERI::WHITE ? 0 : 6)];
+        if (pieces == 0) continue;
+        const U64 left = occupied & ~(pieces & (~pieces + 1));
+        return std::max(0, standing_value - recapture_gain(
+            b, to, left, SHAYVERI::flip(side),
+            SHAYVERI::Tune::TACTICAL_PIECE_VALUES[type]));
+    }
+    return 0;
+}
+
+static int reference_see(const Board &b, Move m) {
+    const Square from = SHAYVERI::move_from(m);
+    const Square to = SHAYVERI::move_to(m);
+    const SHAYVERI::Piece attacker = b.get_piece(from);
+    const Square victim = !SHAYVERI::is_ep_move(m) ? to
+        : SHAYVERI::get_colour(attacker) == SHAYVERI::WHITE ? to - 8 : to + 8;
+    if (b.get_piece(victim) == SHAYVERI::NONE_PIECE) return 0;
+    const U64 occupied = (b.occupied & ~SHAYVERI::bb_square(from)
+                          & ~SHAYVERI::bb_square(victim)) | SHAYVERI::bb_square(to);
+    return SHAYVERI::Tune::TACTICAL_PIECE_VALUES[SHAYVERI::get_type(b.get_piece(victim))]
+        - recapture_gain(b, to, occupied, SHAYVERI::flip(SHAYVERI::get_colour(attacker)),
+                         SHAYVERI::Tune::TACTICAL_PIECE_VALUES[SHAYVERI::get_type(attacker)]);
 }
 
 int main() {
@@ -131,7 +166,7 @@ int main() {
     } else {
         std::mt19937 rng(0x5EE);
         int comparisons = 0;
-        for (int position = 0; position < 500; ++position) {
+        for (int position = 0; position < 6000; ++position) {
             MoveList legal = generate_legal_moves(random_board);
             if (legal.count == 0) {
                 set_from_fen(
@@ -149,6 +184,15 @@ int main() {
                     continue;
 
                 const int actual = see(random_board, m);
+                if (actual != reference_see(random_board, m)) {
+                    std::cerr << "[FAIL] randomized SEE differs from the reference: "
+                              << actual << " vs " << reference_see(random_board, m)
+                              << ", move " << SHAYVERI::move_to_uci(m)
+                              << ", FEN " << SHAYVERI::get_board_fen(random_board) << "\n";
+                    ++failures;
+                    position = 6000;
+                    break;
+                }
                 const int probes[] = {
                     actual - 1, actual, actual + 1, -300, 0, 300,
                 };
@@ -164,13 +208,13 @@ int main() {
                                   << ", FEN " << SHAYVERI::get_board_fen(random_board)
                                   << "\n";
                         ++failures;
-                        position = 500;
+                        position = 6000;
                         break;
                     }
                 }
-                if (position >= 500) break;
+                if (position >= 6000) break;
             }
-            if (position >= 500) break;
+            if (position >= 6000) break;
 
             const Move selected =
                 legal.moves[static_cast<int>(rng() % legal.count)];

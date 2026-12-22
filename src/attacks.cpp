@@ -1,6 +1,7 @@
 #include "attacks.h"
 
 #include <cassert>
+#include <cstdlib>
 
 #include <immintrin.h>
 
@@ -9,6 +10,7 @@ namespace SHAYVERI {
 U64 PAWN_ATTACKS[2][64];
 U64 KNIGHT_ATTACKS[64];
 U64 KING_ATTACKS[64];
+U64 SQUARES_BETWEEN[64][64];
 
 enum Dir { N, S, E, W, NE, NW, SE, SW };
 
@@ -91,6 +93,35 @@ static U64 compute_king_attacks(Square from) {
     return bb;
 }
 
+static U64 compute_squares_between(Square from, Square to) {
+    const int file_delta =
+        (get_file(to) > get_file(from)) - (get_file(to) < get_file(from));
+    const int rank_delta =
+        (get_rank(to) > get_rank(from)) - (get_rank(to) < get_rank(from));
+    const int file_distance =
+        std::abs(static_cast<int>(get_file(to))
+                 - static_cast<int>(get_file(from)));
+    const int rank_distance =
+        std::abs(static_cast<int>(get_rank(to))
+                 - static_cast<int>(get_rank(from)));
+    if (file_delta != 0 && rank_delta != 0
+        && file_distance != rank_distance)
+        return 0;
+    if (file_delta == 0 && rank_delta == 0) return 0;
+
+    U64 between = 0;
+    int file = static_cast<int>(get_file(from)) + file_delta;
+    int rank = static_cast<int>(get_rank(from)) + rank_delta;
+    while (file != static_cast<int>(get_file(to))
+           || rank != static_cast<int>(get_rank(to))) {
+        between |= bb_square(
+            make_square(static_cast<File>(file), static_cast<Rank>(rank)));
+        file += file_delta;
+        rank += rank_delta;
+    }
+    return between & ~bb_square(to);
+}
+
 static U64 sliding_attacks(Square sq, U64 occ, bool bishop) {
     int start = bishop ? 4 : 0;
     int end = bishop ? 8 : 4;
@@ -127,6 +158,8 @@ void init_attacks() {
         PAWN_ATTACKS[BLACK][sq] = compute_pawn_attacks(BLACK, Square(sq));
         KNIGHT_ATTACKS[sq] = compute_knight_attacks(Square(sq));
         KING_ATTACKS[sq] = compute_king_attacks(Square(sq));
+        for (int to = 0; to < 64; ++to)
+            SQUARES_BETWEEN[sq][to] = compute_squares_between(Square(sq), Square(to));
     }
 
     U64 *b_ptr = BishopTable;

@@ -549,36 +549,29 @@ static int quiet_history_score(const Board &b, Move m, int ply, const SearchHeur
     return score / 100;
 }
 
+// No default member values: the pickers hold arrays of these, and clearing them
+// at every node is wasted work.
 struct PickedMove {
-    Move m        = MOVE_NONE;
-    int score     = 0;
-    int see_value = 0;
+    Move m;
+    int score;
+    int see_value;
 };
 
 class NoisyMovePicker {
 public:
     NoisyMovePicker(Board &b, bool evasions, Move priority = MOVE_NONE)
-        : priority_(priority) {
-        const MoveList generated = evasions
-            ? generate_legal_moves(b)
-            : generate_legal_captures(b);
-        for (int i = 0; i < generated.count; ++i) {
-            const Move move = generated.moves[i];
-            if (move == priority_) {
-                priority_available_ = true;
-                continue;
-            }
-            assert(count_ < 256);
-            moves_[count_++] = {move, capture_order_score(b, move), 0};
-        }
-    }
+        : board_(b), evasions_(evasions), priority_(priority),
+          priority_available_((evasions || is_capture_or_promo(b, priority))
+                              && is_legal_move(b, priority)) {}
 
     bool next(PickedMove &picked) {
         if (priority_available_) {
             priority_available_ = false;
+            priority_played_ = true;
             picked = {priority_, 0, 0};
             return true;
         }
+        if (!generated_) generate();
         if (index_ >= count_) return false;
         for (int i = index_ + 1; i < count_; ++i)
             if (moves_[i].score > moves_[index_].score)
@@ -588,8 +581,25 @@ public:
     }
 
 private:
+    void generate() {
+        generated_ = true;
+        const MoveList generated = evasions_
+            ? generate_legal_moves(board_)
+            : generate_legal_captures(board_);
+        for (int i = 0; i < generated.count; ++i) {
+            const Move move = generated.moves[i];
+            if (priority_played_ && move == priority_) continue;
+            assert(count_ < 256);
+            moves_[count_++] = {move, capture_order_score(board_, move), 0};
+        }
+    }
+
+    Board &board_;
+    bool evasions_             = false;
     Move priority_             = MOVE_NONE;
     bool priority_available_   = false;
+    bool priority_played_      = false;
+    bool generated_            = false;
     PickedMove moves_[256];
     int count_                 = 0;
     int index_                 = 0;
@@ -823,46 +833,37 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
         b, in_check, tte ? tte->best : MOVE_NONE);
     int legal_count = 0;
 
-    ensure_accumulator(ss, b);
     PickedMove picked;
     while (move_picker.next(picked)) {
         const Move m = picked.m;
-        bool qs_see_reject = false;
-        bool qs_delta_reject = false;
-        int victim_val = 0;
 
         if (!in_check) {
             Piece vp = b.get_piece(move_to(m));
-            victim_val = (vp != NONE_PIECE)
+            int victim_val = (vp != NONE_PIECE)
                 ? CAPTURE_ORDER_PIECE_VALUES[get_type(vp)]
                 : (is_ep_move(m) ? CAPTURE_ORDER_PIECE_VALUES[PAWN] : 0);
             if (move_promo(m) != NONE_PTYPE)
                 victim_val += CAPTURE_ORDER_PIECE_VALUES[move_promo(m)];
 
-            const bool non_promotion_capture = move_promo(m) == NONE_PTYPE
-                && b.get_piece(move_to(m)) != NONE_PIECE;
-            qs_see_reject = non_promotion_capture
-                && !see_ge(b, m, std::max(0, Tune::qs_see_margin));
-
-            qs_delta_reject = stand_pat + victim_val + Tune::qs_delta_margin < alpha;
-        }
-
-        Undo u;
-        make_legal_move(b, m, u);
-        const bool qs_futility_reject = !in_check
-            && Tune::qs_futility_margin > 0
-            && move_promo(m) == NONE_PTYPE
-            && stand_pat + victim_val + Tune::qs_futility_margin < alpha;
-        if (qs_see_reject || qs_delta_reject || qs_futility_reject) {
-            const bool gives_check = PositionRules::is_in_check(b);
-            if (!gives_check) {
+            const bool qs_delta_reject =
+                stand_pat + victim_val + Tune::qs_delta_margin < alpha;
+            const bool qs_futility_reject = Tune::qs_futility_margin > 0
+                && move_promo(m) == NONE_PTYPE
+                && stand_pat + victim_val + Tune::qs_futility_margin < alpha;
+            const bool reject = qs_delta_reject || qs_futility_reject
+                || (move_promo(m) == NONE_PTYPE && vp != NONE_PIECE
+                    && !see_ge(b, m, std::max(0, Tune::qs_see_margin)));
+            if (reject && !gives_check(b, m)) {
                 if (qs_delta_reject)
                     best_score = std::max(
                         best_score, stand_pat + victim_val + Tune::qs_delta_margin);
-                unmake_move(b, m, u);
                 continue;
             }
         }
+
+        ensure_accumulator(ss, b);
+        Undo u;
+        make_legal_move(b, m, u);
         context.table.prefetch(b.hash);
         defer_accumulator(ss + 1, m, u);
         legal_count++;
@@ -1057,7 +1058,6 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
         const int pc_beta = std::min(beta + margin, MATE_SCORE - ply - 1);
 
         if (reduced_depth > 0 && pc_beta > beta) {
-            ensure_accumulator(ss, b);
             NoisyMovePicker pc_picker(b, false, tt_move);
             int pc_tried = 0;
             const int pc_limit = std::max(1, Tune::probcut_max_captures);
@@ -1067,6 +1067,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
                 if (move_promo(m) == NONE_PTYPE && !see_ge(b, m, 0)) continue;
 
                 Piece moved_piece = b.get_piece(move_from(m));
+                ensure_accumulator(ss, b);
                 Undo u;
                 make_legal_move(b, m, u);
                 context.table.prefetch(b.hash);
@@ -1138,30 +1139,40 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
     CaptureEntry captures_tried[256];
     int capture_tried_count = 0;
 
-    ensure_accumulator(ss, b);
     PickedMove picked;
     while (move_picker.next(picked)) {
         const Move m = picked.m;
         const bool is_quiet = !is_capture_or_promo(b, m);
         had_legal_move = true;
-        const int move_history = is_quiet ? quiet_history_score(b, m, ply, H, ss) : 0;
-        bool lmp_reject = false;
-        bool futility_reject = false;
-        bool see_reject = false;
 
         // Late-move, futility, and capture SEE pruning.
         if (!pv_node && !in_check && ss->excluded_move == MOVE_NONE) {
-            lmp_reject = is_quiet
+            const bool lmp_reject = is_quiet
                 && legal_count > Tune::lmp_base + Tune::lmp_mult * depth * depth;
-            futility_reject = is_quiet
+            const bool futility_reject = is_quiet
                 && depth <= Tune::fp_max_depth
                 && static_eval + Tune::fp_base + Tune::fp_mult * depth <= alpha;
-            see_reject = !is_quiet
+            const bool see_reject = !is_quiet
                 && move_promo(m) == NONE_PTYPE
                 && depth <= Tune::see_max_depth
                 && picked.see_value < Tune::see_margin * depth;
-
+            if ((lmp_reject || futility_reject || see_reject) && !gives_check(b, m)) {
+                if (futility_reject)
+                    best_score = std::max(
+                        best_score, static_eval + Tune::fp_base + Tune::fp_mult * depth);
+                continue;
+            }
         }
+
+        const int move_history = is_quiet ? quiet_history_score(b, m, ply, H, ss) : 0;
+        const bool history_reject = Tune::history_pruning_threshold < 0
+            && is_quiet
+            && depth >= Tune::history_pruning_min_depth
+            && legal_count + 1 >= Tune::history_pruning_min_moves
+            && m != tt_move
+            && (ply < 0 || (m != H.killers[ply][0] && m != H.killers[ply][1]))
+            && move_history < Tune::history_pruning_threshold;
+        if (history_reject && !gives_check(b, m)) continue;
 
         Piece moved_piece = b.get_piece(move_from(m));
 
@@ -1170,29 +1181,9 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
         if (!is_quiet && move_promo(m) == NONE_PTYPE)
             cap_victim_pt = is_ep_move(m) ? PAWN : get_type(b.get_piece(move_to(m)));
 
+        ensure_accumulator(ss, b);
         Undo u;
         make_legal_move(b, m, u);
-        const bool history_reject = Tune::history_pruning_threshold < 0
-            && is_quiet
-            && depth >= Tune::history_pruning_min_depth
-            && legal_count + 1 >= Tune::history_pruning_min_moves
-            && m != tt_move
-            && (ply < 0 || (m != H.killers[ply][0] && m != H.killers[ply][1]))
-            && move_history < Tune::history_pruning_threshold;
-        if (lmp_reject || futility_reject || see_reject || history_reject) {
-            const bool gives_check = PositionRules::is_in_check(b);
-            if (!gives_check) {
-                if (lmp_reject || futility_reject || see_reject
-                    || history_reject) {
-                    if (futility_reject)
-                        best_score = std::max(
-                            best_score, static_eval + Tune::fp_base + Tune::fp_mult * depth);
-                    unmake_move(b, m, u);
-                    continue;
-                }
-            }
-        }
-
         context.table.prefetch(b.hash);
         defer_accumulator(ss + 1, m, u);
 

@@ -67,6 +67,9 @@ int see(const Board &b, Move m) {
     Colour side = flip(get_colour(attacker_orig));
     occ |= bb_square(to);
     U64 atks = attackers_to(b, to, occ) & ~bb_square(to);
+    const U64 queens = b.bit_boards[WQ] | b.bit_boards[BQ];
+    const U64 diagonal_sliders = b.bit_boards[WB] | b.bit_boards[BB] | queens;
+    const U64 straight_sliders = b.bit_boards[WR] | b.bit_boards[BR] | queens;
     Piece last_attacker = attacker_orig;
     depth++;
 
@@ -77,7 +80,13 @@ int see(const Board &b, Move m) {
         gain[depth] = ptype_value(last_attacker) - gain[depth - 1];
 
         occ &= ~pick;
-        atks = attackers_to(b, to, occ) & ~bb_square(to);
+        // Only a slider behind the piece that just captured can join in.
+        const PieceType type = get_type(picked_piece);
+        if (type == PAWN || type == BISHOP || type == QUEEN || type == KING)
+            atks |= bishop_attacks(to, occ) & diagonal_sliders;
+        if (type == ROOK || type == QUEEN || type == KING)
+            atks |= rook_attacks(to, occ) & straight_sliders;
+        atks &= occ;
         last_attacker = picked_piece;
         side = flip(side);
         depth++;

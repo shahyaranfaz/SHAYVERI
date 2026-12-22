@@ -3,6 +3,7 @@
 #include "make.h"
 #include "move.h"
 #include "move_gen.h"
+#include "position_rules.h"
 #include "zobrist.h"
 
 #include <algorithm>
@@ -110,6 +111,82 @@ static void print_generator_difference(Board &b) {
     std::cerr << "\n";
 }
 
+// The hash move is checked without generating moves, so the check must agree
+// with the generator for every value a hash entry could hold.
+static bool single_move_check_matches(Board &b) {
+    const std::vector<Move> legal = sorted_moves(generate_legal_moves(b));
+    for (Move move = 0; move < (1u << 18); ++move) {
+        const bool expected = std::binary_search(legal.begin(), legal.end(), move);
+        if (SHAYVERI::is_legal_move(b, move) != expected) {
+            std::cerr << "  FEN: " << SHAYVERI::get_board_fen(b) << " move " << move
+                      << " expected legal=" << expected << "\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool check_prediction_matches(Board &b, int &checks) {
+    const MoveList legal = generate_legal_moves(b);
+    for (int i = 0; i < legal.count; ++i) {
+        const Move move = legal.moves[i];
+        const bool predicted = SHAYVERI::gives_check(b, move);
+        Undo undo;
+        make_legal_move(b, move, undo);
+        const bool actual = SHAYVERI::PositionRules::is_in_check(b);
+        unmake_move(b, move, undo);
+        checks += actual;
+        if (predicted != actual) {
+            std::cerr << "  FEN: " << SHAYVERI::get_board_fen(b) << " move " << move
+                      << " expected check=" << actual << "\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+// Random games from positions rich in castling, promotion, en passant, pins and
+// discovered checks.
+static bool move_predicates_match() {
+    const std::vector<const char *> starts = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+        "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        "5k2/8/8/8/8/8/8/4K2R w K - 0 1",
+        "3k4/8/8/8/8/8/8/R3K3 w Q - 0 1",
+        "4k2r/8/8/8/8/8/8/5K2 b k - 0 1",
+        "r3k3/8/8/8/8/8/8/3K4 b q - 0 1",
+        "8/8/8/K2pP2r/8/8/8/4k3 w - d6 0 1",
+        "4k3/8/8/2KPp2r/8/8/8/4R3 w - e6 0 1",
+        "B7/8/8/3pP3/8/8/6k1/4K3 w - d6 0 1",
+        "2r1k3/1P6/8/8/8/8/6p1/4K2R w K - 0 1",
+        "k7/2P5/8/8/3Q4/8/8/B3K3 w - - 0 1",
+    };
+    std::mt19937_64 rng(0x5072656469636174ULL);
+    int positions = 0;
+    int checks = 0;
+    for (int game = 0; game < 1400; ++game) {
+        Board b;
+        if (!set_from_fen(b, starts[static_cast<std::size_t>(game) % starts.size()]))
+            return false;
+        for (int ply = 0; ply < 40; ++ply) {
+            if (!check_prediction_matches(b, checks)) return false;
+            if ((ply == 0 && game < static_cast<int>(starts.size())) || rng() % 64 == 0)
+                if (!single_move_check_matches(b)) return false;
+            ++positions;
+            const MoveList legal = generate_legal_moves(b);
+            if (legal.count == 0) break;
+            Undo undo;
+            make_legal_move(b, legal.moves[static_cast<int>(rng() % legal.count)], undo);
+        }
+    }
+    std::cout << "[PASS] Single-move legality and check prediction: " << positions
+              << " positions, " << checks << " checks\n";
+    return checks > 1000;
+}
+
 int main() {
     // Source: niklasf/python-chess test suite (en passant legality edge cases).
     const std::vector<MoveLegalityCase> cases = {
@@ -200,6 +277,11 @@ int main() {
                 break;
             }
         }
+    }
+
+    if (!move_predicates_match()) {
+        std::cerr << "[FAIL] single-move legality or check prediction\n";
+        ++failures;
     }
 
     if (failures == 0) {
