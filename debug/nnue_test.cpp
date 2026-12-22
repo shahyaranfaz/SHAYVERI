@@ -7,11 +7,15 @@
 #include "zobrist.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <random>
 #include <string>
+#include <vector>
 
 using namespace SHAYVERI;
 
@@ -220,6 +224,127 @@ static int check_position(Board &b, int &quiet_moves_checked,
     return 0;
 }
 
+// Plays random games and carries the accumulator from move to move without ever
+// refreshing it, so an error in any update survives to the comparison. Weights
+// are random because the generated compatibility networks are all zero.
+static int check_random_games() {
+    std::mt19937 rng(20261222);
+    const auto random_weight = [&rng]() { return static_cast<I16>(rng() & 0xFFFF); };
+    const int inputs = NNUE::CHESS768_INPUT_SIZE * NNUE::king_bucket_count();
+    for (int input = 0; input < inputs; ++input)
+        std::generate_n(NNUE::feature_weights[input], NNUE::active_hidden_size(), random_weight);
+    std::generate_n(NNUE::feature_bias, NNUE::active_hidden_size(), random_weight);
+    for (int bucket = 0; bucket < NNUE::output_bucket_count(); ++bucket)
+        std::generate_n(NNUE::output_weights[bucket], NNUE::active_hidden_size() * 2, random_weight);
+
+    static const char *const STARTS[] = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+        "4k3/2p1p1p1/8/1P1P1P1P/1p1p1p1p/8/P1P1P1P1/4K3 w - - 0 1",
+        "1n2k1n1/P1P2P1P/8/8/8/8/p1p2p1p/1N2K1N1 w - - 0 1",
+    };
+    enum { QUIET, CAPTURE, EN_PASSANT, CASTLE, PROMOTION, PROMOTION_CAPTURE,
+           KING_BUCKET, KING_MIRROR, KIND_COUNT };
+    static const char *const NAMES[KIND_COUNT] = {
+        "quiet", "capture", "en passant", "castling", "promotion",
+        "promotion capture", "king bucket change", "king mirror change"};
+    int seen[KIND_COUNT]{};
+
+    constexpr int GAMES = 250;
+    constexpr int MAX_PLIES = 160;
+    std::vector<NNUE::Accumulator> stack(MAX_PLIES + 1);
+    std::vector<Undo> undos(MAX_PLIES);
+    std::vector<Move> moves(MAX_PLIES);
+    const auto refreshed = std::make_unique<NNUE::Accumulator>();
+    int positions = 0;
+
+    for (int game = 0; game < GAMES; ++game) {
+        Board b;
+        if (!set_from_fen(b, STARTS[static_cast<std::size_t>(game) % std::size(STARTS)])) return 1;
+        stack[0].refresh(b);
+        int ply = 0;
+        for (; ply < MAX_PLIES; ++ply) {
+            const MoveList legal = generate_legal_moves(b);
+            if (legal.count == 0) break;
+            Move m = legal.moves[rng() % static_cast<unsigned>(legal.count)];
+            // Random play rarely reaches the special moves, so often take one.
+            if (rng() % 2 == 0) {
+                for (int i = 0; i < legal.count; ++i) {
+                    const Move special = legal.moves[i];
+                    const bool castle = get_type(b.get_piece(move_from(special))) == KING &&
+                        std::abs(get_file(move_from(special)) - get_file(move_to(special))) == 2;
+                    if (is_ep_move(special) || castle || move_promo(special) != NONE_PTYPE) {
+                        m = special;
+                        break;
+                    }
+                }
+            }
+            const Square from = move_from(m);
+            const Square to = move_to(m);
+            const Piece moved = b.get_piece(from);
+            const int side = b.side_to_move;
+            const auto index = static_cast<std::size_t>(ply);
+            if (!make_generated_move(b, m, undos[index])) return 1;
+            moves[index] = m;
+            NNUE::update_accumulator(stack[index + 1], stack[index], b, m, undos[index]);
+
+            const bool capture = undos[index].captured != NONE_PIECE;
+            const bool king = get_type(moved) == KING;
+            if (is_ep_move(m)) ++seen[EN_PASSANT];
+            else if (move_promo(m) != NONE_PTYPE) ++seen[capture ? PROMOTION_CAPTURE : PROMOTION];
+            else if (king && std::abs(get_file(from) - get_file(to)) == 2) ++seen[CASTLE];
+            else ++seen[capture ? CAPTURE : QUIET];
+            if (king && NNUE::has_king_buckets()) {
+                const int buckets = NNUE::king_bucket_count();
+                if (NNUE::king_bucket_index(from, side, buckets) != NNUE::king_bucket_index(to, side, buckets))
+                    ++seen[KING_BUCKET];
+                if ((get_file(from) > 3) != (get_file(to) > 3)) ++seen[KING_MIRROR];
+            }
+
+            refreshed->refresh(b);
+            ++positions;
+            if (!same_acc(stack[index + 1], *refreshed)) {
+                std::cerr << "[FAIL] NNUE accumulator suite: random game " << game << " drifted at ply "
+                          << ply + 1 << " after " << test_move_to_uci(m) << "\n";
+                return 1;
+            }
+            const int pieces = std::popcount(b.occupied);
+            if (NNUE::evaluate(b.side_to_move, pieces, stack[index + 1]) !=
+                scalar_nnue_evaluate(b.side_to_move, pieces, *refreshed)) {
+                std::cerr << "[FAIL] NNUE accumulator suite: random game " << game
+                          << " evaluation mismatch at ply " << ply + 1 << "\n";
+                return 1;
+            }
+        }
+        // Walk back: each stored accumulator must still describe its position.
+        while (ply > 0) {
+            --ply;
+            const auto index = static_cast<std::size_t>(ply);
+            unmake_move(b, moves[index], undos[index]);
+            if (ply % 8 != 0) continue;
+            refreshed->refresh(b);
+            if (!same_acc(stack[index], *refreshed)) {
+                std::cerr << "[FAIL] NNUE accumulator suite: random game " << game
+                          << " does not match after unmaking to ply " << ply << "\n";
+                return 1;
+            }
+        }
+    }
+
+    const int kinds = NNUE::has_king_buckets() ? KIND_COUNT : KING_BUCKET;
+    std::cout << "random games: " << positions << " positions";
+    for (int kind = 0; kind < kinds; ++kind) {
+        std::cout << ", " << seen[kind] << ' ' << NAMES[kind];
+        if (seen[kind] < 20) {
+            std::cerr << "\n[FAIL] NNUE accumulator suite: too few moves of kind " << NAMES[kind] << "\n";
+            return 1;
+        }
+    }
+    std::cout << "\n";
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc != 2) {
         std::cerr << "usage: nnue_test <net.nnue>\n";
@@ -280,6 +405,9 @@ int main(int argc, char **argv) {
         std::cerr << "[FAIL] NNUE accumulator suite: ordinary-capture path was not tested\n";
         return 1;
     }
+
+    if (check_random_games() != 0)
+        return 1;
 
     std::cout << "[PASS] NNUE accumulator suite: "
               << quiet_moves_checked << " quiet moves and "
