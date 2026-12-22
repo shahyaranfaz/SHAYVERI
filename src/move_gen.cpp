@@ -22,8 +22,7 @@ static void add_promotions(MoveList &moves, Square from, Square to) {
     moves.add(create_move(from, to, KNIGHT));
 }
 
-template<Colour Side, bool CapturesOnly>
-static void generate_pawn_moves(const Board &b, MoveList &moves, U64 enemy) {
+template <Colour Side, bool CapturesOnly> static void generate_pawn_moves(const Board &b, MoveList &moves, U64 enemy) {
     constexpr Piece pawn = Side == WHITE ? WP : BP;
     constexpr int push = Side == WHITE ? 8 : -8;
     constexpr Rank start_rank = Side == WHITE ? RANK_2 : RANK_7;
@@ -53,18 +52,18 @@ static void generate_pawn_moves(const Board &b, MoveList &moves, U64 enemy) {
         U64 captures = pawn_attacks(Side, from) & enemy;
         while (captures) {
             const Square to = pop_lsb(captures);
-            if (rank == promotion_rank) add_promotions(moves, from, to);
-            else moves.add(create_move(from, to));
+            if (rank == promotion_rank)
+                add_promotions(moves, from, to);
+            else
+                moves.add(create_move(from, to));
         }
 
-        if (b.en_passant != SQ_NONE &&
-            (pawn_attacks(Side, from) & bb_square(b.en_passant)))
+        if (b.en_passant != SQ_NONE && (pawn_attacks(Side, from) & bb_square(b.en_passant)))
             moves.add(create_ep_move(from, b.en_passant));
     }
 }
 
-template<Colour Side>
-static void generate_piece_moves(const Board &b, MoveList &moves, U64 targets) {
+template <Colour Side> static void generate_piece_moves(const Board &b, MoveList &moves, U64 targets) {
     constexpr Piece knight = Side == WHITE ? WN : BN;
     constexpr Piece bishop = Side == WHITE ? WB : BB;
     constexpr Piece rook = Side == WHITE ? WR : BR;
@@ -95,8 +94,7 @@ static void generate_piece_moves(const Board &b, MoveList &moves, U64 targets) {
     push_moves_from_mask(moves, king, king_attacks(king) & targets);
 }
 
-template<Colour Side>
-static void generate_castling_moves(const Board &b, MoveList &moves) {
+template <Colour Side> static void generate_castling_moves(const Board &b, MoveList &moves) {
     constexpr Rank rank = Side == WHITE ? RANK_1 : RANK_8;
     constexpr Piece rook = Side == WHITE ? WR : BR;
     constexpr int kingside_right = Side == WHITE ? WHITE_KINGSIDE : BLACK_KINGSIDE;
@@ -106,40 +104,33 @@ static void generate_castling_moves(const Board &b, MoveList &moves) {
     constexpr Square queenside_to = make_square(FILE_C, rank);
     constexpr Square kingside_rook = make_square(FILE_H, rank);
     constexpr Square queenside_rook = make_square(FILE_A, rank);
-    constexpr U64 kingside_empty = bb_square(make_square(FILE_F, rank)) |
-        bb_square(kingside_to);
-    constexpr U64 queenside_empty = bb_square(make_square(FILE_B, rank)) |
-        bb_square(queenside_to) | bb_square(make_square(FILE_D, rank));
+    constexpr U64 kingside_empty = bb_square(make_square(FILE_F, rank)) | bb_square(kingside_to);
+    constexpr U64 queenside_empty = bb_square(make_square(FILE_B, rank)) | bb_square(queenside_to) |
+                                    bb_square(make_square(FILE_D, rank));
     constexpr Colour enemy = Side == WHITE ? BLACK : WHITE;
 
-    if ((b.castling & kingside_right) && !(b.occupied & kingside_empty) &&
-        b.get_piece(kingside_rook) == rook &&
-        !is_square_attacked(b, king_from, enemy) &&
-        !is_square_attacked(b, make_square(FILE_F, rank), enemy) &&
+    if ((b.castling & kingside_right) && !(b.occupied & kingside_empty) && b.get_piece(kingside_rook) == rook &&
+        !is_square_attacked(b, king_from, enemy) && !is_square_attacked(b, make_square(FILE_F, rank), enemy) &&
         !is_square_attacked(b, kingside_to, enemy))
         moves.add(create_move(king_from, kingside_to));
 
-    if ((b.castling & queenside_right) && !(b.occupied & queenside_empty) &&
-        b.get_piece(queenside_rook) == rook &&
-        !is_square_attacked(b, king_from, enemy) &&
-        !is_square_attacked(b, make_square(FILE_D, rank), enemy) &&
+    if ((b.castling & queenside_right) && !(b.occupied & queenside_empty) && b.get_piece(queenside_rook) == rook &&
+        !is_square_attacked(b, king_from, enemy) && !is_square_attacked(b, make_square(FILE_D, rank), enemy) &&
         !is_square_attacked(b, queenside_to, enemy))
         moves.add(create_move(king_from, queenside_to));
 }
 
-static bool attacked_with_occupancy(
-    const Board &b, Square square, U64 attacker_occupied, U64 occupied) {
-    return (attackers_to(b, square, occupied)
-            & attacker_occupied) != 0;
+static bool attacked_with_occupancy(const Board &b, Square square, U64 attacker_occupied, U64 occupied) {
+    return (attackers_to(b, square, occupied) & attacker_occupied) != 0;
 }
 
 struct LegalContext {
-    Square king        = SQ_NONE;
+    Square king = SQ_NONE;
     U64 enemy_occupied = 0;
-    U64 checkers       = 0;
-    U64 evasion_mask   = ~0ULL;
-    U64 pinned         = 0;
-    int check_count    = 0;
+    U64 checkers = 0;
+    U64 evasion_mask = ~0ULL;
+    U64 pinned = 0;
+    int check_count = 0;
 };
 
 static LegalContext make_legal_context(const Board &b) {
@@ -147,34 +138,23 @@ static LegalContext make_legal_context(const Board &b) {
     const Colour side = b.side_to_move;
     const Colour enemy = flip(side);
     context.king = king_square(b, side);
-    context.enemy_occupied =
-        b.occupancies[static_cast<int>(enemy)];
-    context.checkers =
-        attackers_to(b, context.king, b.occupied)
-        & context.enemy_occupied;
+    context.enemy_occupied = b.occupancies[static_cast<int>(enemy)];
+    context.checkers = attackers_to(b, context.king, b.occupied) & context.enemy_occupied;
     context.check_count = __builtin_popcountll(context.checkers);
     if (context.check_count == 1) {
         const Square checker = __builtin_ctzll(context.checkers);
-        context.evasion_mask =
-            bb_square(checker) | squares_between(context.king, checker);
+        context.evasion_mask = bb_square(checker) | squares_between(context.king, checker);
     } else if (context.check_count > 1) {
         context.evasion_mask = 0;
     }
 
     const U64 own = b.occupancies[static_cast<int>(side)];
-    const U64 enemy_rook_sliders =
-        side == WHITE
-            ? (b.bit_boards[BR] | b.bit_boards[BQ])
-            : (b.bit_boards[WR] | b.bit_boards[WQ]);
-    const U64 enemy_bishop_sliders =
-        side == WHITE
-            ? (b.bit_boards[BB] | b.bit_boards[BQ])
-            : (b.bit_boards[WB] | b.bit_boards[WQ]);
-    U64 snipers =
-        (rook_attacks(context.king, b.occupied ^ own)
-             & enemy_rook_sliders)
-        | (bishop_attacks(context.king, b.occupied ^ own)
-             & enemy_bishop_sliders);
+    const U64 enemy_rook_sliders = side == WHITE ? (b.bit_boards[BR] | b.bit_boards[BQ])
+                                                 : (b.bit_boards[WR] | b.bit_boards[WQ]);
+    const U64 enemy_bishop_sliders = side == WHITE ? (b.bit_boards[BB] | b.bit_boards[BQ])
+                                                   : (b.bit_boards[WB] | b.bit_boards[WQ]);
+    U64 snipers = (rook_attacks(context.king, b.occupied ^ own) & enemy_rook_sliders) |
+                  (bishop_attacks(context.king, b.occupied ^ own) & enemy_bishop_sliders);
     while (snipers) {
         const Square sniper = pop_lsb(snipers);
         const U64 between = squares_between(context.king, sniper);
@@ -184,16 +164,13 @@ static LegalContext make_legal_context(const Board &b) {
     return context;
 }
 
-static bool is_directly_legal(
-    const Board &b, Move move, const LegalContext &context) {
+static bool is_directly_legal(const Board &b, Move move, const LegalContext &context) {
     const Colour side = b.side_to_move;
     const Square from = move_from(move);
     const Square to = move_to(move);
     const Piece moved = b.get_piece(from);
     const bool king_move = get_type(moved) == KING;
-    if (!king_move && context.check_count == 0 && !is_ep_move(move)
-        && !(context.pinned & bb_square(from)))
-        return true;
+    if (!king_move && context.check_count == 0 && !is_ep_move(move) && !(context.pinned & bb_square(from))) return true;
 
     U64 enemy_occupied = context.enemy_occupied;
 
@@ -209,47 +186,33 @@ static bool is_directly_legal(
     occupied |= bb_square(to);
 
     if (king_move) {
-        const bool castling =
-            std::abs(static_cast<int>(get_file(from))
-                     - static_cast<int>(get_file(to))) == 2;
+        const bool castling = std::abs(static_cast<int>(get_file(from)) - static_cast<int>(get_file(to))) == 2;
         if (castling) {
-            const CastleInfo castle =
-                castle_info(side, to > from);
+            const CastleInfo castle = castle_info(side, to > from);
             occupied &= ~bb_square(castle.rook_from);
             occupied |= bb_square(castle.rook_to);
-            const Square transit =
-                from + (to > from ? 1 : -1);
-            const U64 transit_occupied =
-                (b.occupied & ~bb_square(from)) | bb_square(transit);
-            if (attacked_with_occupancy(
-                    b, transit, enemy_occupied, transit_occupied))
-                return false;
+            const Square transit = from + (to > from ? 1 : -1);
+            const U64 transit_occupied = (b.occupied & ~bb_square(from)) | bb_square(transit);
+            if (attacked_with_occupancy(b, transit, enemy_occupied, transit_occupied)) return false;
         }
-        return !attacked_with_occupancy(
-            b, to, enemy_occupied, occupied);
+        return !attacked_with_occupancy(b, to, enemy_occupied, occupied);
     }
 
     if (context.check_count > 1) return false;
 
-    const Square captured_square = is_ep_move(move)
-        ? (side == WHITE ? to - 8 : to + 8)
-        : to;
-    if (context.check_count == 1
-        && !(context.evasion_mask & bb_square(to))
-        && !(context.checkers & bb_square(captured_square)))
+    const Square captured_square = is_ep_move(move) ? (side == WHITE ? to - 8 : to + 8) : to;
+    if (context.check_count == 1 && !(context.evasion_mask & bb_square(to)) &&
+        !(context.checkers & bb_square(captured_square)))
         return false;
 
     // A pinned piece may only slide between its king and the pinning piece.
-    if ((context.pinned & bb_square(from))
-        && !(squares_between(context.king, to) & bb_square(from))
-        && !(squares_between(context.king, from) & bb_square(to)))
+    if ((context.pinned & bb_square(from)) && !(squares_between(context.king, to) & bb_square(from)) &&
+        !(squares_between(context.king, from) & bb_square(to)))
         return false;
 
     // En passant removes a pawn from a square other than the destination and
     // can expose a horizontal, vertical, or diagonal attack on the king.
-    if (is_ep_move(move))
-        return !attacked_with_occupancy(
-            b, context.king, enemy_occupied, occupied);
+    if (is_ep_move(move)) return !attacked_with_occupancy(b, context.king, enemy_occupied, occupied);
 
     return true;
 }
@@ -264,8 +227,7 @@ static void keep_legal_moves(const Board &b, MoveList &moves) {
     moves.count = kept;
 }
 
-template<Colour Side>
-static bool is_pseudo_legal_pawn_move(const Board &b, Move move) {
+template <Colour Side> static bool is_pseudo_legal_pawn_move(const Board &b, Move move) {
     constexpr int push = Side == WHITE ? 8 : -8;
     constexpr Rank start_rank = Side == WHITE ? RANK_2 : RANK_7;
     constexpr Rank promotion_rank = Side == WHITE ? RANK_7 : RANK_2;
@@ -274,18 +236,14 @@ static bool is_pseudo_legal_pawn_move(const Board &b, Move move) {
     const PieceType promotion = move_promo(move);
     const U64 captures = pawn_attacks(Side, from);
 
-    if (is_ep_move(move))
-        return promotion == NONE_PTYPE && to == b.en_passant
-            && (captures & bb_square(to));
+    if (is_ep_move(move)) return promotion == NONE_PTYPE && to == b.en_passant && (captures & bb_square(to));
 
     const bool promotes = promotion >= KNIGHT && promotion <= QUEEN;
-    if (get_rank(from) == promotion_rank ? !promotes : promotion != NONE_PTYPE)
-        return false;
+    if (get_rank(from) == promotion_rank ? !promotes : promotion != NONE_PTYPE) return false;
     if (captures & b.occupancies[flip(Side)] & bb_square(to)) return true;
     if (b.occupied & bb_square(to)) return false;
     if (to == from + push) return true;
-    return get_rank(from) == start_rank && to == from + 2 * push
-        && !(b.occupied & bb_square(from + push));
+    return get_rank(from) == start_rank && to == from + 2 * push && !(b.occupied & bb_square(from + push));
 }
 
 static bool is_pseudo_legal(const Board &b, Move move) {
@@ -293,28 +251,33 @@ static bool is_pseudo_legal(const Board &b, Move move) {
     const Square to = move_to(move);
     const Piece moved = b.mailbox[from];
     const Colour side = b.side_to_move;
-    if ((move >> 17) != 0 || moved == NONE_PIECE || get_colour(moved) != side
-        || (b.occupancies[side] & bb_square(to)))
+    if ((move >> 17) != 0 || moved == NONE_PIECE || get_colour(moved) != side || (b.occupancies[side] & bb_square(to)))
         return false;
 
     const PieceType type = get_type(moved);
     if (type == PAWN)
-        return side == WHITE ? is_pseudo_legal_pawn_move<WHITE>(b, move)
-                             : is_pseudo_legal_pawn_move<BLACK>(b, move);
+        return side == WHITE ? is_pseudo_legal_pawn_move<WHITE>(b, move) : is_pseudo_legal_pawn_move<BLACK>(b, move);
     if (move_promo(move) != NONE_PTYPE || is_ep_move(move)) return false;
 
     switch (type) {
-        case KNIGHT: return (knight_attacks(from) & bb_square(to)) != 0;
-        case BISHOP: return (bishop_attacks(from, b.occupied) & bb_square(to)) != 0;
-        case ROOK:   return (rook_attacks(from, b.occupied) & bb_square(to)) != 0;
-        case QUEEN:  return (queen_attacks(from, b.occupied) & bb_square(to)) != 0;
-        default: break;
+        case KNIGHT:
+            return (knight_attacks(from) & bb_square(to)) != 0;
+        case BISHOP:
+            return (bishop_attacks(from, b.occupied) & bb_square(to)) != 0;
+        case ROOK:
+            return (rook_attacks(from, b.occupied) & bb_square(to)) != 0;
+        case QUEEN:
+            return (queen_attacks(from, b.occupied) & bb_square(to)) != 0;
+        default:
+            break;
     }
     if (king_attacks(from) & bb_square(to)) return true;
     if (std::abs(from - to) != 2) return false;
     MoveList castles;
-    if (side == WHITE) generate_castling_moves<WHITE>(b, castles);
-    else generate_castling_moves<BLACK>(b, castles);
+    if (side == WHITE)
+        generate_castling_moves<WHITE>(b, castles);
+    else
+        generate_castling_moves<BLACK>(b, castles);
     for (int i = 0; i < castles.count; ++i)
         if (castles.moves[i] == move) return true;
     return false;
@@ -331,14 +294,20 @@ MoveList generate_pseudo_legal_moves(Board &b) {
     U64 curr_occupied = b.occupancies[curr_idx];
     U64 other_occupied = b.occupancies[other_idx];
 
-    if (curr == WHITE) generate_pawn_moves<WHITE, false>(b, moves, other_occupied);
-    else generate_pawn_moves<BLACK, false>(b, moves, other_occupied);
+    if (curr == WHITE)
+        generate_pawn_moves<WHITE, false>(b, moves, other_occupied);
+    else
+        generate_pawn_moves<BLACK, false>(b, moves, other_occupied);
 
-    if (curr == WHITE) generate_piece_moves<WHITE>(b, moves, ~curr_occupied);
-    else generate_piece_moves<BLACK>(b, moves, ~curr_occupied);
+    if (curr == WHITE)
+        generate_piece_moves<WHITE>(b, moves, ~curr_occupied);
+    else
+        generate_piece_moves<BLACK>(b, moves, ~curr_occupied);
 
-    if (curr == WHITE) generate_castling_moves<WHITE>(b, moves);
-    else generate_castling_moves<BLACK>(b, moves);
+    if (curr == WHITE)
+        generate_castling_moves<WHITE>(b, moves);
+    else
+        generate_castling_moves<BLACK>(b, moves);
 
     return moves;
 }
@@ -352,11 +321,15 @@ MoveList generate_pseudo_legal_captures(Board &b) {
     const int other_idx = (curr == WHITE) ? 1 : 0;
     U64 other_occupied = b.occupancies[other_idx];
 
-    if (curr == WHITE) generate_pawn_moves<WHITE, true>(b, moves, other_occupied);
-    else generate_pawn_moves<BLACK, true>(b, moves, other_occupied);
+    if (curr == WHITE)
+        generate_pawn_moves<WHITE, true>(b, moves, other_occupied);
+    else
+        generate_pawn_moves<BLACK, true>(b, moves, other_occupied);
 
-    if (curr == WHITE) generate_piece_moves<WHITE>(b, moves, other_occupied);
-    else generate_piece_moves<BLACK>(b, moves, other_occupied);
+    if (curr == WHITE)
+        generate_piece_moves<WHITE>(b, moves, other_occupied);
+    else
+        generate_piece_moves<BLACK>(b, moves, other_occupied);
 
     return moves;
 }
@@ -392,8 +365,7 @@ Move find_first_legal_move(Board &b) {
 }
 
 bool is_legal_move(const Board &b, Move move) {
-    return is_pseudo_legal(b, move)
-        && is_directly_legal(b, move, make_legal_context(b));
+    return is_pseudo_legal(b, move) && is_directly_legal(b, move, make_legal_context(b));
 }
 
 bool gives_check(const Board &b, Move move) {
@@ -402,8 +374,7 @@ bool gives_check(const Board &b, Move move) {
     const Square to = move_to(move);
     const Square king = king_square(b, flip(side));
     const PieceType moved = get_type(b.mailbox[from]);
-    const PieceType placed =
-        move_promo(move) != NONE_PTYPE ? move_promo(move) : moved;
+    const PieceType placed = move_promo(move) != NONE_PTYPE ? move_promo(move) : moved;
     const int own = side == WHITE ? 0 : 6;
     const U64 queens = b.bit_boards[own + WQ];
     U64 diagonal = (b.bit_boards[own + WB] | queens) & ~bb_square(from);
@@ -417,8 +388,12 @@ bool gives_check(const Board &b, Move move) {
         case KNIGHT:
             if (knight_attacks(to) & bb_square(king)) return true;
             break;
-        case BISHOP: diagonal |= bb_square(to); break;
-        case ROOK:   straight |= bb_square(to); break;
+        case BISHOP:
+            diagonal |= bb_square(to);
+            break;
+        case ROOK:
+            straight |= bb_square(to);
+            break;
         case QUEEN:
             diagonal |= bb_square(to);
             straight |= bb_square(to);
@@ -431,11 +406,9 @@ bool gives_check(const Board &b, Move move) {
             }
             break;
     }
-    if (is_ep_move(move))
-        occupied &= ~bb_square(side == WHITE ? to - 8 : to + 8);
+    if (is_ep_move(move)) occupied &= ~bb_square(side == WHITE ? to - 8 : to + 8);
 
-    return (bishop_attacks(king, occupied) & diagonal)
-        || (rook_attacks(king, occupied) & straight);
+    return (bishop_attacks(king, occupied) & diagonal) || (rook_attacks(king, occupied) & straight);
 }
 
 } // namespace SHAYVERI

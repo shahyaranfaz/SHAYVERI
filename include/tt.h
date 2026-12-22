@@ -12,21 +12,17 @@ namespace SHAYVERI {
 
 using SIZE_T = std::size_t;
 
-enum TTFlag : U8 {
-    TT_EXACT = 0,
-    TT_LOWER = 1,
-    TT_UPPER = 2
-};
+enum TTFlag : U8 { TT_EXACT = 0, TT_LOWER = 1, TT_UPPER = 2 };
 
 struct TTEntry {
-    U64 key       = 0;
-    int score     = 0;
-    I8 depth      = -1;
-    U8 flag       = TT_EXACT;
-    U8 age        = 0;
+    U64 key = 0;
+    int score = 0;
+    I8 depth = -1;
+    U8 flag = TT_EXACT;
+    U8 age = 0;
     bool has_eval = false;
-    int eval      = 0;
-    Move best     = MOVE_NONE;
+    int eval = 0;
+    Move best = MOVE_NONE;
 };
 
 constexpr int TT_BUCKET_SIZE = 4;
@@ -45,7 +41,7 @@ static_assert(sizeof(TTBucket) == 64);
 static_assert(std::atomic<U64>::is_always_lock_free);
 
 class TranspositionTable {
-public:
+  public:
     void resize(SIZE_T mb);
     void clear();
     void new_search();
@@ -54,15 +50,14 @@ public:
 
     const TTEntry *probe(U64 key) const;
 
-    void store(U64 key, int depth, int score, TTFlag flag, Move best,
-               int eval = 0, bool has_eval = false);
+    void store(U64 key, int depth, int score, TTFlag flag, Move best, int eval = 0, bool has_eval = false);
     void store_eval(U64 key, int eval);
 
-private:
+  private:
     std::unique_ptr<TTBucket[]> table;
-    SIZE_T bucket_count  = 0;
-    SIZE_T mask          = 0;
-    unsigned index_bits  = 0;
+    SIZE_T bucket_count = 0;
+    SIZE_T mask = 0;
+    unsigned index_bits = 0;
     std::atomic<U8> generation{0};
 };
 

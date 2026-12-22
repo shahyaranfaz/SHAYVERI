@@ -11,17 +11,14 @@ using namespace SHAYVERI;
 
 namespace {
 
-void expect_near(double actual, double expected, const char* label) {
-    if (std::abs(actual - expected) <= 1e-9)
-        return;
-    std::cerr << "[FAIL] Time manager suite: " << label
-              << ": expected " << expected << ", got " << actual << "\n";
+void expect_near(double actual, double expected, const char *label) {
+    if (std::abs(actual - expected) <= 1e-9) return;
+    std::cerr << "[FAIL] Time manager suite: " << label << ": expected " << expected << ", got " << actual << "\n";
     std::exit(1);
 }
 
-void expect_true(bool condition, const char* label) {
-    if (condition)
-        return;
+void expect_true(bool condition, const char *label) {
+    if (condition) return;
     std::cerr << "[FAIL] Time manager suite: " << label << "\n";
     std::exit(1);
 }
@@ -45,8 +42,7 @@ TimeControl infinite_time_control() {
 void test_exhausted_clock() {
     TimeManager fallback;
     fallback.init(TimeControl{});
-    expect_true(fallback.hard_ms() == Tune::time_no_clock_ms,
-                "bare go lost its no-clock fallback");
+    expect_true(fallback.hard_ms() == Tune::time_no_clock_ms, "bare go lost its no-clock fallback");
     for (Colour side : {WHITE, BLACK}) {
         for (int remaining : {0, -3}) {
             TimeControl tc;
@@ -161,10 +157,8 @@ void test_fixed_movetime_disables_adaptive_scaling() {
 
     TimeManager manager;
     manager.init(tc);
-    expect_true(!manager.on_iter(8, 1, 0, 1.0),
-                "adaptive scaling ended fixed movetime early");
-    expect_near(manager.last_scale(), 1.0,
-                "fixed movetime applied an adaptive scale");
+    expect_true(!manager.on_iter(8, 1, 0, 1.0), "adaptive scaling ended fixed movetime early");
+    expect_near(manager.last_scale(), 1.0, "fixed movetime applied an adaptive scale");
 }
 
 void test_forced_move_stops_early() {
@@ -177,8 +171,7 @@ void test_forced_move_stops_early() {
     manager.init(tc);
     expect_true(!manager.on_iter(Tune::time_forced_move_depth - 1, 1, 0, 0.0),
                 "forced move stopped before its minimum depth");
-    expect_true(manager.on_iter(Tune::time_forced_move_depth, 1, 0, 0.0),
-                "forced move kept thinking");
+    expect_true(manager.on_iter(Tune::time_forced_move_depth, 1, 0, 0.0), "forced move kept thinking");
 
     tc.min_think_ms = 500;
     manager.init(tc);
@@ -190,8 +183,7 @@ void test_forced_move_stops_early() {
         fixed.infinite = infinite;
         fixed.movetime = infinite ? 0 : 60'000;
         manager.init(fixed);
-        expect_true(!manager.on_iter(30, 1, 0, 0.0),
-                    "forced move shortened an infinite or movetime search");
+        expect_true(!manager.on_iter(30, 1, 0, 0.0), "forced move shortened an infinite or movetime search");
     }
 }
 
@@ -240,8 +232,7 @@ void test_safe_clock_ceiling_overrides_minimums() {
     expect_true(manager.hard_ms() == 6, "hard limit escaped safe clock ceiling");
 
     std::this_thread::sleep_for(std::chrono::milliseconds(8));
-    expect_true(manager.on_iter(1, 1, 0, 0.0),
-                "minimum thinking time escaped the hard limit in on_iter");
+    expect_true(manager.on_iter(1, 1, 0, 0.0), "minimum thinking time escaped the hard limit in on_iter");
     expect_true(manager.soft_ms() <= manager.hard_ms(), "soft limit exceeds hard limit");
 }
 

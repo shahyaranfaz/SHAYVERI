@@ -8,6 +8,7 @@
 #include <iostream>
 #include <vector>
 
+using SHAYVERI::bb_square;
 using SHAYVERI::BLACK;
 using SHAYVERI::Board;
 using SHAYVERI::Colour;
@@ -17,7 +18,6 @@ using SHAYVERI::Rank;
 using SHAYVERI::SQ_NONE;
 using SHAYVERI::Square;
 using SHAYVERI::WHITE;
-using SHAYVERI::bb_square;
 
 using SHAYVERI::flip;
 using SHAYVERI::get_file;
@@ -27,19 +27,32 @@ using SHAYVERI::set_from_fen;
 
 static Piece swap_colour(Piece p) {
     switch (p) {
-        case SHAYVERI::WP: return SHAYVERI::BP;
-        case SHAYVERI::WN: return SHAYVERI::BN;
-        case SHAYVERI::WB: return SHAYVERI::BB;
-        case SHAYVERI::WR: return SHAYVERI::BR;
-        case SHAYVERI::WQ: return SHAYVERI::BQ;
-        case SHAYVERI::WK: return SHAYVERI::BK;
-        case SHAYVERI::BP: return SHAYVERI::WP;
-        case SHAYVERI::BN: return SHAYVERI::WN;
-        case SHAYVERI::BB: return SHAYVERI::WB;
-        case SHAYVERI::BR: return SHAYVERI::WR;
-        case SHAYVERI::BQ: return SHAYVERI::WQ;
-        case SHAYVERI::BK: return SHAYVERI::WK;
-        default: return SHAYVERI::NONE_PIECE;
+        case SHAYVERI::WP:
+            return SHAYVERI::BP;
+        case SHAYVERI::WN:
+            return SHAYVERI::BN;
+        case SHAYVERI::WB:
+            return SHAYVERI::BB;
+        case SHAYVERI::WR:
+            return SHAYVERI::BR;
+        case SHAYVERI::WQ:
+            return SHAYVERI::BQ;
+        case SHAYVERI::WK:
+            return SHAYVERI::BK;
+        case SHAYVERI::BP:
+            return SHAYVERI::WP;
+        case SHAYVERI::BN:
+            return SHAYVERI::WN;
+        case SHAYVERI::BB:
+            return SHAYVERI::WB;
+        case SHAYVERI::BR:
+            return SHAYVERI::WR;
+        case SHAYVERI::BQ:
+            return SHAYVERI::WQ;
+        case SHAYVERI::BK:
+            return SHAYVERI::WK;
+        default:
+            return SHAYVERI::NONE_PIECE;
     }
 }
 
@@ -108,8 +121,7 @@ int main(int argc, char **argv) {
         int s1 = SHAYVERI::NNUE::evaluate(b.side_to_move, pieces, original_acc);
         int s2 = SHAYVERI::NNUE::evaluate(mirrored.side_to_move, pieces, mirrored_acc);
         if (s1 != s2) {
-            std::cerr << "[FAIL] symmetry mismatch for FEN: " << fen
-                      << " | eval=" << s1 << " mirrored=" << s2 << "\n";
+            std::cerr << "[FAIL] symmetry mismatch for FEN: " << fen << " | eval=" << s1 << " mirrored=" << s2 << "\n";
             ++failures;
         } else {
             std::cout << "[PASS] symmetry check\n";
@@ -120,7 +132,6 @@ int main(int argc, char **argv) {
         std::cout << "[PASS] Eval symmetry suite: " << fens.size() << "/" << fens.size() << " cases\n";
         return 0;
     }
-    std::cerr << "[FAIL] Eval symmetry suite: " << failures << "/" << fens.size() << " mismatches"
-              << "\n";
+    std::cerr << "[FAIL] Eval symmetry suite: " << failures << "/" << fens.size() << " mismatches" << "\n";
     return 2;
 }

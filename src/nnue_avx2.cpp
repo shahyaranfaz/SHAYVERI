@@ -26,8 +26,7 @@ void widen_accumulate(__m256i values, __m256i &sum) {
 }
 
 __m256i crelu(__m256i x) {
-    return _mm256_min_epi16(_mm256_max_epi16(x, _mm256_setzero_si256()),
-                            _mm256_set1_epi16(static_cast<I16>(L1_SCALE)));
+    return _mm256_min_epi16(_mm256_max_epi16(x, _mm256_setzero_si256()), _mm256_set1_epi16(static_cast<I16>(L1_SCALE)));
 }
 
 __m256i screlu(__m256i x) {
@@ -35,8 +34,7 @@ __m256i screlu(__m256i x) {
     // shifting right by 23 is exactly floor(x / 255).
     x = crelu(x);
     x = _mm256_mullo_epi16(x, x);
-    return _mm256_srli_epi16(_mm256_mulhi_epu16(
-        x, _mm256_set1_epi16(static_cast<I16>(0x8081))), 7);
+    return _mm256_srli_epi16(_mm256_mulhi_epu16(x, _mm256_set1_epi16(static_cast<I16>(0x8081))), 7);
 }
 
 __m256i weighted_activation(const I16 *values, const I16 *weights, bool use_screlu) {
@@ -55,8 +53,7 @@ int evaluate_avx2(int side_to_move, int piece_count, const Accumulator &acc) {
     __m256i sum_nstm = _mm256_setzero_si256();
     const bool use_screlu = uses_screlu();
     const int hidden_size = active_hidden_size();
-    const int bucket = output_bucket_count() == 1
-        ? 0 : material_bucket(piece_count);
+    const int bucket = output_bucket_count() == 1 ? 0 : material_bucket(piece_count);
     const I16 *weights = output_weights[bucket];
 
     constexpr int BLOCK_SIZE = 64;
@@ -65,10 +62,9 @@ int evaluate_avx2(int side_to_move, int piece_count, const Accumulator &acc) {
         __m256i block_nstm = _mm256_setzero_si256();
 
         for (int i = base; i < base + BLOCK_SIZE; i += 16) {
-            block_stm = _mm256_add_epi32(block_stm, weighted_activation(
-                stm_acc + i, weights + i, use_screlu));
-            block_nstm = _mm256_add_epi32(block_nstm, weighted_activation(
-                nstm_acc + i, weights + hidden_size + i, use_screlu));
+            block_stm = _mm256_add_epi32(block_stm, weighted_activation(stm_acc + i, weights + i, use_screlu));
+            block_nstm = _mm256_add_epi32(block_nstm,
+                                          weighted_activation(nstm_acc + i, weights + hidden_size + i, use_screlu));
         }
 
         widen_accumulate(block_stm, sum_stm);
@@ -77,8 +73,7 @@ int evaluate_avx2(int side_to_move, int piece_count, const Accumulator &acc) {
 
     I64 total = hsum256_epi64(sum_stm) + hsum256_epi64(sum_nstm);
     total += output_bias[bucket];
-    int score = static_cast<int>(
-        total * OUTPUT_SCALE / (static_cast<I64>(L1_SCALE) * L1_SCALE));
+    int score = static_cast<int>(total * OUTPUT_SCALE / (static_cast<I64>(L1_SCALE) * L1_SCALE));
     return score;
 }
 

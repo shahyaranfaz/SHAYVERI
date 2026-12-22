@@ -84,8 +84,7 @@ int see(const Board &b, Move m) {
         const PieceType type = get_type(picked_piece);
         if (type == PAWN || type == BISHOP || type == QUEEN || type == KING)
             atks |= bishop_attacks(to, occ) & diagonal_sliders;
-        if (type == ROOK || type == QUEEN || type == KING)
-            atks |= rook_attacks(to, occ) & straight_sliders;
+        if (type == ROOK || type == QUEEN || type == KING) atks |= rook_attacks(to, occ) & straight_sliders;
         atks &= occ;
         last_attacker = picked_piece;
         side = flip(side);

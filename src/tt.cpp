@@ -17,23 +17,16 @@ constexpr U64 AGE_MASK = 0xFFULL;
 constexpr U64 KEY_MASK = ~(PRESENT_BIT | AGE_MASK);
 constexpr U64 MOVE_MASK = (1ULL << 17) - 1;
 
-U64 pack_payload(int score, int eval, int depth, TTFlag flag,
-                 Move best, bool has_eval) {
-    const I16 packed_score = static_cast<I16>(
-        std::clamp(score, static_cast<int>(std::numeric_limits<I16>::min()),
-                  static_cast<int>(std::numeric_limits<I16>::max())));
-    const I16 packed_eval = static_cast<I16>(
-        std::clamp(eval, static_cast<int>(std::numeric_limits<I16>::min()),
-                  static_cast<int>(std::numeric_limits<I16>::max())));
-    const U8 packed_depth =
-        static_cast<U8>(std::clamp(depth, -1, 127) + 1);
+U64 pack_payload(int score, int eval, int depth, TTFlag flag, Move best, bool has_eval) {
+    const I16 packed_score = static_cast<I16>(std::clamp(score, static_cast<int>(std::numeric_limits<I16>::min()),
+                                                         static_cast<int>(std::numeric_limits<I16>::max())));
+    const I16 packed_eval = static_cast<I16>(std::clamp(eval, static_cast<int>(std::numeric_limits<I16>::min()),
+                                                        static_cast<int>(std::numeric_limits<I16>::max())));
+    const U8 packed_depth = static_cast<U8>(std::clamp(depth, -1, 127) + 1);
 
-    return static_cast<U16>(packed_score)
-         | (static_cast<U64>(static_cast<U16>(packed_eval)) << 16)
-         | ((static_cast<U64>(best) & MOVE_MASK) << 32)
-         | (static_cast<U64>(packed_depth) << 49)
-         | (static_cast<U64>(flag) << 57)
-         | (static_cast<U64>(has_eval ? 1 : 0) << 59);
+    return static_cast<U16>(packed_score) | (static_cast<U64>(static_cast<U16>(packed_eval)) << 16) |
+           ((static_cast<U64>(best) & MOVE_MASK) << 32) | (static_cast<U64>(packed_depth) << 49) |
+           (static_cast<U64>(flag) << 57) | (static_cast<U64>(has_eval ? 1 : 0) << 59);
 }
 
 TTEntry unpack_entry(U64 key, U64 key_age, U64 payload) {
@@ -54,8 +47,7 @@ U64 publication_value(U64 key, U8 age, unsigned index_bits) {
 }
 
 bool publication_matches(U64 key_age, U64 key, unsigned index_bits) {
-    return (key_age & KEY_MASK)
-        == (publication_value(key, 0, index_bits) & KEY_MASK);
+    return (key_age & KEY_MASK) == (publication_value(key, 0, index_bits) & KEY_MASK);
 }
 
 // Slots are lockless. The key word holds publication ^ payload, so words from two
@@ -68,29 +60,24 @@ U64 load_slot(const TTSlot &slot, U64 &payload) {
 }
 
 void publish_slot(TTSlot &slot, const TTEntry &entry, unsigned index_bits) {
-    const U64 payload = pack_payload(
-        entry.score, entry.eval, entry.depth,
-        static_cast<TTFlag>(entry.flag), entry.best, entry.has_eval);
-    slot.key_age.store(
-        publication_value(entry.key, entry.age, index_bits) ^ payload,
-        std::memory_order_relaxed);
+    const U64 payload = pack_payload(entry.score, entry.eval, entry.depth, static_cast<TTFlag>(entry.flag), entry.best,
+                                     entry.has_eval);
+    slot.key_age.store(publication_value(entry.key, entry.age, index_bits) ^ payload, std::memory_order_relaxed);
     slot.payload.store(payload, std::memory_order_relaxed);
 }
 
-bool read_slot(const TTSlot &slot, U64 key, unsigned index_bits,
-               TTEntry &entry) {
+bool read_slot(const TTSlot &slot, U64 key, unsigned index_bits, TTEntry &entry) {
     U64 payload;
     const U64 publication = load_slot(slot, payload);
-    if ((publication & PRESENT_BIT) == 0
-        || !publication_matches(publication, key, index_bits))
-        return false;
+    if ((publication & PRESENT_BIT) == 0 || !publication_matches(publication, key, index_bits)) return false;
     entry = unpack_entry(key, publication, payload);
     return true;
 }
 
 SIZE_T round_down_power2(SIZE_T n) {
     SIZE_T p = 1;
-    while ((p << 1) <= n) p <<= 1;
+    while ((p << 1) <= n)
+        p <<= 1;
     return p;
 }
 
@@ -132,8 +119,7 @@ int TranspositionTable::hashfull() const {
     if (!table || bucket_count == 0) return 0;
 
     constexpr SIZE_T SAMPLE_SLOTS = 1000;
-    const SIZE_T slots = std::min(
-        SAMPLE_SLOTS, bucket_count * static_cast<SIZE_T>(TT_BUCKET_SIZE));
+    const SIZE_T slots = std::min(SAMPLE_SLOTS, bucket_count * static_cast<SIZE_T>(TT_BUCKET_SIZE));
     const U8 age = generation.load(std::memory_order_relaxed);
     SIZE_T occupied = 0;
 
@@ -141,9 +127,7 @@ int TranspositionTable::hashfull() const {
         const TTSlot &slot = table[i / TT_BUCKET_SIZE].entries[i % TT_BUCKET_SIZE];
         U64 payload;
         const U64 publication = load_slot(slot, payload);
-        if ((publication & PRESENT_BIT) != 0
-            && static_cast<U8>(publication & AGE_MASK) == age)
-            ++occupied;
+        if ((publication & PRESENT_BIT) != 0 && static_cast<U8>(publication & AGE_MASK) == age) ++occupied;
     }
 
     return static_cast<int>(occupied * 1000 / slots);
@@ -163,8 +147,7 @@ const TTEntry *TranspositionTable::probe(U64 key) const {
     return nullptr;
 }
 
-void TranspositionTable::store(U64 key, int depth, int score, TTFlag flag,
-                               Move best, int eval, bool has_eval) {
+void TranspositionTable::store(U64 key, int depth, int score, TTFlag flag, Move best, int eval, bool has_eval) {
     if (!table || bucket_count == 0 || key == 0) return;
 
     const SIZE_T bucket_index = static_cast<SIZE_T>(key) & mask;
@@ -218,8 +201,8 @@ void TranspositionTable::store(U64 key, int depth, int score, TTFlag flag,
         }
 
         const bool candidate_old = candidate.age != age;
-        if (!victim || (candidate_old && !victim_old)
-            || (candidate_old == victim_old && candidate.depth < victim_depth)) {
+        if (!victim || (candidate_old && !victim_old) ||
+            (candidate_old == victim_old && candidate.depth < victim_depth)) {
             victim = &slot;
             victim_depth = candidate.depth;
             victim_old = candidate_old;

@@ -10,14 +10,7 @@ namespace SHAYVERI {
 
 namespace Tablebase {
 
-enum class WDL {
-    Failed,
-    Loss,
-    BlessedLoss,
-    Draw,
-    CursedWin,
-    Win
-};
+enum class WDL { Failed, Loss, BlessedLoss, Draw, CursedWin, Win };
 
 struct RootResult {
     WDL wdl;
