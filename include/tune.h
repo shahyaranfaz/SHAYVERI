@@ -151,6 +151,7 @@ inline int    time_soft_min_ms              =    5;
 inline int    time_hard_min_ms              =   10;
 inline int    time_no_inc_emergency_ms      =  250;
 inline int    time_no_inc_emergency_max_ms  =   10;
+inline int    time_forced_move_depth        =    8;
 inline int    time_stable_first_iterations  =    4;
 inline int    time_stable_second_iterations =    8;
 inline double time_stable_first_scale       = 0.80;

@@ -19,6 +19,7 @@ struct TimeControl {
     int min_think_ms  = 0;
     bool infinite     = false;
     bool clock_provided = false; // Active-side clock was supplied, even if exhausted.
+    bool forced_move    = false; // Only one legal move, so thinking cannot change it.
     Colour side       = WHITE;
     int move_overhead = 10;
 };
@@ -50,6 +51,7 @@ private:
     I64 hard_ms_         = 0;
     I64 min_think_ms_    = 0;
     bool fixed_movetime_ = false;
+    bool forced_move_    = false;
 
     Move prev_best_    = MOVE_NONE;
     int stable_iters_  = 0;

@@ -167,6 +167,34 @@ void test_fixed_movetime_disables_adaptive_scaling() {
                 "fixed movetime applied an adaptive scale");
 }
 
+void test_forced_move_stops_early() {
+    TimeControl tc;
+    tc.wtime = 900'000;
+    tc.moves_to_go = 40;
+    tc.forced_move = true;
+
+    TimeManager manager;
+    manager.init(tc);
+    expect_true(!manager.on_iter(Tune::time_forced_move_depth - 1, 1, 0, 0.0),
+                "forced move stopped before its minimum depth");
+    expect_true(manager.on_iter(Tune::time_forced_move_depth, 1, 0, 0.0),
+                "forced move kept thinking");
+
+    tc.min_think_ms = 500;
+    manager.init(tc);
+    expect_true(!manager.on_iter(30, 1, 0, 0.0), "forced move ignored the minimum time");
+
+    for (bool infinite : {true, false}) {
+        TimeControl fixed;
+        fixed.forced_move = true;
+        fixed.infinite = infinite;
+        fixed.movetime = infinite ? 0 : 60'000;
+        manager.init(fixed);
+        expect_true(!manager.on_iter(30, 1, 0, 0.0),
+                    "forced move shortened an infinite or movetime search");
+    }
+}
+
 void test_explicit_moves_to_go() {
     TimeControl tc;
     tc.side = WHITE;
@@ -270,6 +298,7 @@ int main() {
     test_adaptive_scalers_compose();
     test_fixed_movetime_reserves_overhead();
     test_fixed_movetime_disables_adaptive_scaling();
+    test_forced_move_stops_early();
     test_explicit_moves_to_go();
     test_black_clock_selection();
     test_safe_clock_ceiling_overrides_minimums();

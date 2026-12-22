@@ -524,6 +524,7 @@ int main(int argc, char **argv) {
             tc.side = b.side_to_move;
             tc.move_overhead = g_move_overhead;
             tc.min_think_ms = g_min_think_ms;
+            tc.forced_move = generate_legal_moves(b).count == 1;
             int fixed_depth = 0;
             U64 fixed_nodes = 0;
 
