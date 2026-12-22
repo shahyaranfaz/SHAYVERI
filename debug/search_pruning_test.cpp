@@ -70,6 +70,28 @@ static bool qsearch_stores_result(SearchContext &context, TranspositionTable &ta
     return entry && entry->depth == 9;
 }
 
+// A fail-low must report how far below alpha the position really is.
+static bool fail_low_scores_are_soft(SearchContext &context, TranspositionTable &table,
+                                     SearchHeuristics &history, StackInfo *ss) {
+    Board board;
+    if (!set_from_fen(board, "4k3/8/8/8/8/8/8/R3K3 b - - 0 1")) return false;
+    ss->acc.refresh(board);
+    U64 repetition[MAX_PLY * 2]{};
+    repetition[0] = PositionRules::repetition_key(board);
+    constexpr int ALPHA = 5000;
+    for (int depth : {0, 8}) {
+        table.clear();
+        history.clear();
+        SearchThreadState thread;
+        const int score = negamax(context, thread, board, depth, ALPHA, ALPHA + 1,
+                                  0, history, repetition, 1, false, false, ss);
+        const TTEntry *entry = table.probe(board.hash);
+        if (score >= ALPHA || !entry || entry->flag != TT_UPPER || entry->score != score)
+            return false;
+    }
+    return true;
+}
+
 int main(int argc, char **argv) {
     Zobrist::init();
     init_attacks();
@@ -151,4 +173,10 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     std::cout << "[PASS] Quiescence stores results without displacing deeper ones\n";
+
+    if (!fail_low_scores_are_soft(context, table, *history, stack.get() + 2)) {
+        std::cerr << "[FAIL] Fail-low scores were clamped to alpha\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Fail-low scores report the best value found\n";
 }

@@ -800,6 +800,8 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
 
     const bool in_check = PositionRules::is_in_check(b);
 
+    // Fail-soft: the best score found, which may lie below alpha.
+    int best_score = -INF;
     int stand_pat = 0;
     if (!in_check) {
         if (tte && tte->has_eval) {
@@ -808,9 +810,10 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
             stand_pat = evaluate_position(b, ss);
             context.table.store_eval(b.hash, stand_pat);
         }
+        best_score = stand_pat;
         if (stand_pat >= beta) return stand_pat;
         if (stand_pat > alpha) alpha = stand_pat;
-        if (depth <= Tune::qs_min_depth) return alpha;
+        if (depth <= Tune::qs_min_depth) return best_score;
     } else {
         // A checked node must search legal evasions even at the qsearch floor.
         // The absolute ply guard above bounds pathological checking sequences.
@@ -853,6 +856,9 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
         if (qs_see_reject || qs_delta_reject || qs_futility_reject) {
             const bool gives_check = PositionRules::is_in_check(b);
             if (!gives_check) {
+                if (qs_delta_reject)
+                    best_score = std::max(
+                        best_score, stand_pat + victim_val + Tune::qs_delta_margin);
                 unmake_move(b, m, u);
                 continue;
             }
@@ -875,6 +881,7 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
                                     m, stand_pat, !in_check);
             return score;
         }
+        best_score = std::max(best_score, score);
         if (score > alpha) {
             alpha = score;
             best_move = m;
@@ -884,11 +891,11 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
     if (in_check && legal_count == 0) return -MATE_SCORE + ply;
 
     if (store_result)
-        context.table.store(b.hash, 0, score_to_tt(alpha, ply),
+        context.table.store(b.hash, 0, score_to_tt(best_score, ply),
                             alpha > original_alpha ? TT_EXACT : TT_UPPER,
                             best_move, stand_pat, !in_check);
 
-    return alpha;
+    return best_score;
 }
 
 static int search_after_null(SearchContext &context, SearchThreadState &thread,
@@ -1117,6 +1124,8 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
     MovePicker move_picker(b, tt_move, ss->excluded_move, ply, H, ss);
     Move best_move = MOVE_NONE;
     int legal_count = 0;
+    // Fail-soft: the best score found, which may lie below alpha.
+    int best_score = -INF;
     bool had_legal_move = false;
     int quiet_count = 0;
     Move quiets_played[256];
@@ -1172,6 +1181,9 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
             if (!gives_check) {
                 if (lmp_reject || futility_reject || see_reject
                     || history_reject) {
+                    if (futility_reject)
+                        best_score = std::max(
+                            best_score, static_eval + Tune::fp_base + Tune::fp_mult * depth);
                     unmake_move(b, m, u);
                     continue;
                 }
@@ -1307,6 +1319,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
             return score;
         }
 
+        best_score = std::max(best_score, score);
         if (score > alpha) {
             alpha = score;
             best_move = m;
@@ -1322,15 +1335,15 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
     if (ss->excluded_move == MOVE_NONE) {
         if (have_static_eval && !in_check) {
             const int bound = (alpha <= original_alpha) ? TT_UPPER : TT_EXACT;
-            update_correction_history(b, H, raw_static_eval, alpha, depth, bound);
+            update_correction_history(b, H, raw_static_eval, best_score, depth, bound);
         }
-        int tt_s = score_to_tt(alpha, ply);
+        int tt_s = score_to_tt(best_score, ply);
         context.table.store(key, depth, tt_s,
                             (alpha <= original_alpha) ? TT_UPPER : TT_EXACT,
                             best_move, raw_static_eval, have_static_eval);
     }
 
-    return alpha;
+    return best_score;
 }
 
 static int search_after_null(SearchContext &context, SearchThreadState &thread,
