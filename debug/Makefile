@@ -50,6 +50,8 @@ SANITIZE_CXXFLAGS := \
 	-fno-sanitize-recover=all
 SANITIZE_LDFLAGS := -lpthread $(SANITIZER_FLAGS)
 SANITIZE_BIN := SHAYVERI_sanitize
+TSAN_BIN := SHAYVERI_tsan
+TSAN_CXXFLAGS := -std=c++20 -O1 -g -mbmi2 -march=native -fno-omit-frame-pointer -fsanitize=thread
 SANITIZE_DATAGEN_GAMES ?= 100
 SANITIZE_DATAGEN_THREADS ?= 2
 SANITIZE_CUTECHESS_GAMES ?= 200
@@ -227,6 +229,13 @@ sanitize_cutechess:
 		-each proto=uci tc=$(SANITIZE_CUTECHESS_TC) \
 		-games 2 -rounds $$(( $(SANITIZE_CUTECHESS_GAMES) / 2 )) -repeat -concurrency $(SANITIZE_CUTECHESS_CONCURRENCY)
 
+# Data-race gate, Linux only. setarch -R turns off address randomization, which
+# ThreadSanitizer cannot start under on recent kernels.
+tsan:
+	+$(MAKE) -B -C .. BIN="$(TSAN_BIN)" CXXFLAGS="$(TSAN_CXXFLAGS)" LDFLAGS="-lpthread -fsanitize=thread" all
+	TSAN_OPTIONS=halt_on_error=1 SHAYVERI_TIME_RESPONSE_TIMEOUT_SEC=20 SHAYVERI_ENGINE=../$(TSAN_BIN) setarch -R $(PYTHON) race_check.py
+	rm -f ../$(TSAN_BIN)
+
 strict:
 	$(CXX) $(STRICT_CXXFLAGS) $(INCLUDES) -fsyntax-only $(STRICT_SRC)
 
@@ -367,4 +376,4 @@ clean:
 	rm -f $(BIN) $(LEGALITY_BIN) $(FEN_STATE_BIN) $(MAKE_UNMAKE_BIN) $(SEE_TESTS_BIN) $(EVAL_SYM_BIN) $(TT_SAFETY_BIN) $(ATTACK_TABLE_BIN) $(TIME_MANAGER_BIN) $(POSITION_RULES_BIN) $(SEARCH_REGRESSION_BIN) $(NNUE_TEST_BIN) nnue_classic_test.nnue nnue_kb8_test.nnue
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 
-.PHONY: all test runtime_tests strict tidy sanitize sanitize_cutechess perft_suite fen_state_suite make_unmake_suite legality_suite see_suite eval_symmetry_suite tt_safety_suite attack_table_suite time_manager_suite position_rules_suite search_regression_suite nnue_suite datagen_check audit_bullet_test corpus_manifest_test ensure_engine uci_check time_control_integration time_boundary_integration fixed_search_integration tactical_regression clean
+.PHONY: all test runtime_tests strict tidy sanitize sanitize_cutechess tsan perft_suite fen_state_suite make_unmake_suite legality_suite see_suite eval_symmetry_suite tt_safety_suite attack_table_suite time_manager_suite position_rules_suite search_regression_suite nnue_suite datagen_check audit_bullet_test corpus_manifest_test ensure_engine uci_check time_control_integration time_boundary_integration fixed_search_integration tactical_regression clean

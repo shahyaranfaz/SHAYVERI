@@ -892,6 +892,8 @@ int main(int argc, char **argv) {
             break;
         }
 
+        // The search thread may be printing by now.
+        std::lock_guard<std::mutex> output_lock(uci_output_mutex);
         std::cout.flush();
     }
     stop_search();
