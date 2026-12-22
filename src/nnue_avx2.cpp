@@ -25,25 +25,24 @@ void widen_accumulate(__m256i values, __m256i &sum) {
     sum = _mm256_add_epi64(sum, _mm256_cvtepi32_epi64(high));
 }
 
-__m256i div255_epi32(__m256i x) {
-    // Exact floor(x / 255) for x in [0, 255 * 255].
-    const __m256i one = _mm256_set1_epi32(1);
-    __m256i t = _mm256_add_epi32(x, one);
-    t = _mm256_add_epi32(t, _mm256_srli_epi32(x, 8));
-    return _mm256_srli_epi32(t, 8);
+__m256i crelu(__m256i x) {
+    return _mm256_min_epi16(_mm256_max_epi16(x, _mm256_setzero_si256()),
+                            _mm256_set1_epi16(static_cast<I16>(L1_SCALE)));
 }
 
-__m256i crelu16_to_i32(__m128i x) {
-    const __m128i zero = _mm_setzero_si128();
-    const __m128i max = _mm_set1_epi16(static_cast<I16>(L1_SCALE));
-    x = _mm_min_epi16(_mm_max_epi16(x, zero), max);
-    return _mm256_cvtepi16_epi32(x);
+__m256i screlu(__m256i x) {
+    // A clipped value squared fits in U16, where multiplying by 0x8081 and
+    // shifting right by 23 is exactly floor(x / 255).
+    x = crelu(x);
+    x = _mm256_mullo_epi16(x, x);
+    return _mm256_srli_epi16(_mm256_mulhi_epu16(
+        x, _mm256_set1_epi16(static_cast<I16>(0x8081))), 7);
 }
 
-__m256i screlu16_to_i32(__m128i x) {
-    __m256i y = crelu16_to_i32(x);
-    y = _mm256_mullo_epi32(y, y);
-    return div255_epi32(y);
+__m256i weighted_activation(const I16 *values, const I16 *weights, bool use_screlu) {
+    const __m256i x = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(values));
+    const __m256i w = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(weights));
+    return _mm256_madd_epi16(use_screlu ? screlu(x) : crelu(x), w);
 }
 
 } // namespace
@@ -65,26 +64,11 @@ int evaluate_avx2(int side_to_move, int piece_count, const Accumulator &acc) {
         __m256i block_stm = _mm256_setzero_si256();
         __m256i block_nstm = _mm256_setzero_si256();
 
-        for (int i = base; i < base + BLOCK_SIZE; i += 8) {
-            const __m128i stm = _mm_loadu_si128(
-                reinterpret_cast<const __m128i *>(stm_acc + i));
-            const __m128i stm_w = _mm_loadu_si128(
-                reinterpret_cast<const __m128i *>(weights + i));
-            const __m256i stm32 = use_screlu
-                ? screlu16_to_i32(stm) : crelu16_to_i32(stm);
-            const __m256i stm_w32 = _mm256_cvtepi16_epi32(stm_w);
-            block_stm = _mm256_add_epi32(
-                block_stm, _mm256_mullo_epi32(stm32, stm_w32));
-
-            const __m128i nstm = _mm_loadu_si128(
-                reinterpret_cast<const __m128i *>(nstm_acc + i));
-            const __m128i nstm_w = _mm_loadu_si128(
-                reinterpret_cast<const __m128i *>(weights + hidden_size + i));
-            const __m256i nstm32 = use_screlu
-                ? screlu16_to_i32(nstm) : crelu16_to_i32(nstm);
-            const __m256i nstm_w32 = _mm256_cvtepi16_epi32(nstm_w);
-            block_nstm = _mm256_add_epi32(
-                block_nstm, _mm256_mullo_epi32(nstm32, nstm_w32));
+        for (int i = base; i < base + BLOCK_SIZE; i += 16) {
+            block_stm = _mm256_add_epi32(block_stm, weighted_activation(
+                stm_acc + i, weights + i, use_screlu));
+            block_nstm = _mm256_add_epi32(block_nstm, weighted_activation(
+                nstm_acc + i, weights + hidden_size + i, use_screlu));
         }
 
         widen_accumulate(block_stm, sum_stm);

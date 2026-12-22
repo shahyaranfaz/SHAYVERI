@@ -134,7 +134,26 @@ struct StackInfo {
     int static_eval      = 0;
     bool has_static_eval = false;
     NNUE::Accumulator acc;
+
+    // Move leading here whose accumulator update has not been applied yet. The
+    // Undo lives in the parent's frame, which outlives this node's search.
+    Move pending_move        = MOVE_NONE;
+    const Undo *pending_undo = nullptr;
 };
+
+static void defer_accumulator(StackInfo *child, Move m, const Undo &u) {
+    child->pending_move = m;
+    child->pending_undo = &u;
+}
+
+// b must be the position represented by ss. Nodes that return before needing an
+// evaluation or searching a child never pay for their accumulator.
+static void ensure_accumulator(StackInfo *ss, const Board &b) {
+    if (ss->pending_undo == nullptr) return;
+    NNUE::update_accumulator(
+        ss->acc, (ss - 1)->acc, b, ss->pending_move, *ss->pending_undo);
+    ss->pending_undo = nullptr;
+}
 
 struct SearchHeuristics {
     static constexpr int HISTORY_PIECE_TYPES = 6;
@@ -229,6 +248,8 @@ struct SearchWorker::Impl {
             stack[i].excluded_move = MOVE_NONE;
             stack[i].static_eval = 0;
             stack[i].has_static_eval = false;
+            stack[i].pending_move = MOVE_NONE;
+            stack[i].pending_undo = nullptr;
         }
         return stack.get() + 2;
     }
@@ -666,7 +687,8 @@ static bool tablebase_cutoff(SearchContext &context, const Board &b,
     return true;
 }
 
-static int evaluate_position(const Board &b, const StackInfo *ss) {
+static int evaluate_position(const Board &b, StackInfo *ss) {
+    ensure_accumulator(ss, b);
     const int score = NNUE::evaluate(
             static_cast<int>(b.side_to_move),
             __builtin_popcountll(b.occupied),
@@ -675,7 +697,7 @@ static int evaluate_position(const Board &b, const StackInfo *ss) {
     return std::clamp(score, -MAX_EVAL, MAX_EVAL);
 }
 
-static int max_ply_score(Board &b, int alpha, int ply, const StackInfo *ss) {
+static int max_ply_score(Board &b, int alpha, int ply, StackInfo *ss) {
     if (!PositionRules::is_in_check(b))
         return evaluate_position(b, ss);
 
@@ -740,6 +762,7 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
         b, in_check, tte ? tte->best : MOVE_NONE);
     int legal_count = 0;
 
+    ensure_accumulator(ss, b);
     PickedMove picked;
     while (move_picker.next(picked)) {
         const Move m = picked.m;
@@ -777,7 +800,7 @@ static int qsearch(SearchContext &context, SearchThreadState &thread,
             }
         }
         context.table.prefetch(b.hash);
-        NNUE::update_accumulator((ss + 1)->acc, ss->acc, b, m, u);
+        defer_accumulator(ss + 1, m, u);
         legal_count++;
         rep_stack[rep_len] = PositionRules::repetition_key(b);
 
@@ -908,7 +931,9 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
                                  (static_eval - beta) / eval_divisor,
                                  reduction_min, reduction_max);
         Undo u;
+        ensure_accumulator(ss, b);
         (ss + 1)->acc = ss->acc;
+        (ss + 1)->pending_undo = nullptr;
         make_null_move(b, u);
         const Move saved_move = ss->move;
         const Piece saved_piece = ss->piece;
@@ -951,6 +976,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
         const int pc_beta = std::min(beta + margin, MATE_SCORE - ply - 1);
 
         if (reduced_depth > 0 && pc_beta > beta) {
+            ensure_accumulator(ss, b);
             NoisyMovePicker pc_picker(b, false, tt_move);
             int pc_tried = 0;
             const int pc_limit = std::max(1, Tune::probcut_max_captures);
@@ -963,7 +989,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
                 Undo u;
                 make_legal_move(b, m, u);
                 context.table.prefetch(b.hash);
-                NNUE::update_accumulator((ss + 1)->acc, ss->acc, b, m, u);
+                defer_accumulator(ss + 1, m, u);
                 if (rep_len < MAX_PLY * 2) rep_stack[rep_len] = PositionRules::repetition_key(b);
                 ss->move = m;
                 ss->piece = moved_piece;
@@ -1029,6 +1055,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
     CaptureEntry captures_tried[256];
     int capture_tried_count = 0;
 
+    ensure_accumulator(ss, b);
     PickedMove picked;
     while (move_picker.next(picked)) {
         const Move m = picked.m;
@@ -1081,7 +1108,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
         }
 
         context.table.prefetch(b.hash);
-        NNUE::update_accumulator((ss + 1)->acc, ss->acc, b, m, u);
+        defer_accumulator(ss + 1, m, u);
 
         legal_count++;
         if (is_quiet) quiets_played[quiet_count++] = m;
@@ -1363,7 +1390,7 @@ static SearchResult search_impl(
                 make_legal_move(b, m, u);
                 const U64 nodes_before = thread.node_count;
                 context.table.prefetch(b.hash);
-                NNUE::update_accumulator((ss + 1)->acc, ss->acc, b, m, u);
+                defer_accumulator(ss + 1, m, u);
                 legal_root_count++;
                 rep_stack[rep_len] = PositionRules::repetition_key(b);
 

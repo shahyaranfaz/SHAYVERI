@@ -6,6 +6,43 @@
 
 using namespace SHAYVERI;
 
+// Deferred updates must reproduce a full refresh for every kind of move.
+static bool deferred_accumulators_match_refresh(StackInfo *ss) {
+    for (const char *fen : {
+             "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+             "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",
+             "n1n1k3/PPP5/8/3pP3/8/8/8/4K3 w - d6 0 1"}) {
+        Board board;
+        if (!set_from_fen(board, fen)) return false;
+        const MoveList first_moves = generate_legal_moves(board);
+        for (int f = 0; f < first_moves.count; ++f) {
+            const Move first = first_moves.moves[f];
+            ss->pending_undo = nullptr;
+            ss->acc.refresh(board);
+            Undo u1;
+            make_legal_move(board, first, u1);
+            defer_accumulator(ss + 1, first, u1);
+            ensure_accumulator(ss + 1, board);
+            const MoveList second_moves = generate_legal_moves(board);
+            for (int s = 0; s < second_moves.count; ++s) {
+                const Move second = second_moves.moves[s];
+                Undo u2;
+                make_legal_move(board, second, u2);
+                defer_accumulator(ss + 2, second, u2);
+                ensure_accumulator(ss + 2, board);
+                NNUE::Accumulator fresh;
+                fresh.refresh(board);
+                const bool same = (ss + 2)->pending_undo == nullptr
+                    && std::memcmp(fresh.vals, (ss + 2)->acc.vals, sizeof(fresh.vals)) == 0;
+                unmake_move(board, second, u2);
+                if (!same) return false;
+            }
+            unmake_move(board, first, u1);
+        }
+    }
+    return true;
+}
+
 int main(int argc, char **argv) {
     Zobrist::init();
     init_attacks();
@@ -75,4 +112,10 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     std::cout << "[PASS] Null subtree does not claim repetition across passes\n";
+
+    if (!deferred_accumulators_match_refresh(stack.get() + 2)) {
+        std::cerr << "[FAIL] Deferred accumulator differs from a full refresh\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Deferred accumulators match full refreshes\n";
 }
