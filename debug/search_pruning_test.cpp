@@ -92,6 +92,44 @@ static bool fail_low_scores_are_soft(SearchContext &context, TranspositionTable 
     return true;
 }
 
+// An evaluation-only TT entry is not a search result, whatever the depth asked.
+static bool eval_only_entries_never_answer(SearchContext &context, TranspositionTable &table,
+                                           SearchHeuristics &history, StackInfo *ss) {
+    Board board;
+    if (!set_from_fen(board, "4k3/8/8/8/8/8/8/R3K3 b - - 0 1")) return false;
+    ss->acc.refresh(board);
+    const int eval = evaluate_position(board, ss);
+    if (eval >= 0) return false;
+    U64 repetition[MAX_PLY * 2]{PositionRules::repetition_key(board)};
+    for (int depth : {0, -1, -5}) {
+        table.clear();
+        table.store_eval(board.hash, eval);
+        SearchThreadState thread;
+        if (search_after_null(context, thread, board, depth, -1, 0, 1, history,
+                              repetition, 0, false, ss) >= 0
+            || thread.node_count != 1)
+            return false;
+    }
+    return true;
+}
+
+// Ply two needs the root's evaluation to tell whether the position is improving.
+static bool root_records_static_eval(SearchContext &context, TranspositionTable &table,
+                                     SearchHeuristics &history, StackInfo *ss) {
+    for (const auto &[fen, expected] : {
+             std::pair{"4k3/8/8/8/8/8/8/R3K3 b - - 0 1", true},
+             std::pair{"4k3/8/8/8/8/8/8/K3R3 b - - 0 1", false}}) {
+        Board board;
+        if (!set_from_fen(board, fen)) return false;
+        table.clear();
+        ss->has_static_eval = !expected;
+        SearchThreadState thread;
+        search_impl(context, thread, board, 1, SearchRequest{}, history, ss);
+        if (ss->has_static_eval != expected || (expected && ss->static_eval >= 0)) return false;
+    }
+    return true;
+}
+
 int main(int argc, char **argv) {
     Zobrist::init();
     init_attacks();
@@ -179,4 +217,16 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     std::cout << "[PASS] Fail-low scores report the best value found\n";
+
+    if (!eval_only_entries_never_answer(context, table, *history, stack.get() + 2)) {
+        std::cerr << "[FAIL] An evaluation-only TT entry answered a search\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Evaluation-only TT entries never answer a search\n";
+
+    if (!root_records_static_eval(context, table, *history, stack.get() + 2)) {
+        std::cerr << "[FAIL] Root static evaluation was not recorded\n";
+        return EXIT_FAILURE;
+    }
+    std::cout << "[PASS] Root static evaluation is available to ply two\n";
 }

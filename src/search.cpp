@@ -907,6 +907,13 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
                    Board &b, int depth, int alpha, int beta, int ply,
                    SearchHeuristics &H, U64 *rep_stack, int rep_len, bool pv_node, bool cut_node, StackInfo* ss,
                    bool allow_null = true) {
+    // Null-move reductions can pass a negative depth. Such a node must not reach
+    // the TT cutoff below, where an evaluation-only entry (depth -1, score 0)
+    // would look deep enough to answer it.
+    if (depth <= 0)
+        return qsearch(context, thread, b, alpha, beta,
+                       Tune::qs_start_depth, ply, ss, rep_stack, rep_len);
+
     if (search_stopped(context, thread)) return 0;
     count_node(context, thread);
 
@@ -960,10 +967,6 @@ static int negamax(SearchContext &context, SearchThreadState &thread,
             }
         }
     }
-
-    if (depth <= 0)
-        return qsearch(context, thread, b, alpha, beta,
-                       Tune::qs_start_depth, ply, ss, rep_stack, rep_len);
 
     const bool in_check = PositionRules::is_in_check(b);
     if (in_check && ply < MAX_PLY - Tune::check_extension)
@@ -1423,7 +1426,13 @@ static SearchResult search_impl(
 
     auto start_time = std::chrono::steady_clock::now();
 
+    ss->has_static_eval = !PositionRules::is_in_check(b);
+    const int root_eval = ss->has_static_eval ? evaluate_position(b, ss) : 0;
+
     for (int depth = 1; depth <= max_depth; ++depth) {
+        // Nodes at ply two compare their evaluation with the root's.
+        ss->static_eval = corrected_static_eval(b, root_eval, H);
+
         int window_alpha = -INF;
         int window_beta = INF;
         int delta = Tune::asp_delta;
