@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
     SHAYVERI::Zobrist::init();
     SHAYVERI::init_attacks();
     std::string net_error;
-    const char *net_path = argc > 1 ? argv[1] : "SHAYVERI2_11_7.nnue";
+    const char *net_path = argc > 1 ? argv[1] : "SHAYVERI3_0_7.nnue";
     if (!SHAYVERI::NNUE::load(net_path, net_error)) {
         std::cerr << "[FAIL] Test network: " << net_error << "\n";
         return 1;

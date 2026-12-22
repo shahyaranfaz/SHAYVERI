@@ -78,7 +78,7 @@ SRC := \
 	src/zobrist.cpp \
 	external/fathom/src/tbprobe.c
 
-DEFAULT_NNUE := SHAYVERI2_11_7.nnue
+DEFAULT_NNUE := SHAYVERI3_0_7.nnue
 EMBED_NNUE := build/embed_nnue
 EMBEDDED_NNUE_SRC := build/embedded_nnue.cpp
 
