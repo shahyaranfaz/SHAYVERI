@@ -1,6 +1,7 @@
 #include "attacks.h"
 #include "board.h"
 #include "make.h"
+#include "move_gen.h"
 #include "move_io.h"
 #include "nnue.h"
 #include "position_rules.h"
@@ -217,6 +218,32 @@ void test_iteration_callback() {
     expect(result.nodes > 0, "search callback test visited no nodes");
 }
 
+// A move proven better in an unfinished iteration must survive the stop, so some
+// node budget has to end on a move that no completed iteration selected.
+void test_interrupted_iteration_keeps_better_move() {
+    bool kept_partial_result = false;
+    for (const char *fen : {
+             "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+             "4rrk1/pp1n3p/3q2pQ/2p1pb2/2PP4/2P3N1/P2B2PP/4RRK1 b - - 5 20"}) {
+        for (U64 nodes = 200; nodes <= 20000 && !kept_partial_result; nodes += 200) {
+            reset_search_state();
+            Board board = board_from_fen(fen);
+            Move completed = MOVE_NONE;
+            const SearchResult result = search_nodes(
+                test_context, test_worker, board, nodes,
+                SearchRequest{.on_iteration = [&](int, Move move, int, U64, I64, double) {
+                    completed = move;
+                }});
+            if (completed == MOVE_NONE) continue;
+            expect(is_legal_move(board, result.best_move),
+                   "interrupted search returned an illegal move");
+            kept_partial_result = result.best_move != completed;
+        }
+    }
+    expect(kept_partial_result,
+           "interrupted iterations always discarded their better move");
+}
+
 void test_concurrent_context_isolation() {
     TranspositionTable first_tt;
     TranspositionTable second_tt;
@@ -429,6 +456,8 @@ int main(int argc, char **argv) {
     std::cout << "[PASS] root board restoration\n";
     test_iteration_callback();
     std::cout << "[PASS] iteration callback\n";
+    test_interrupted_iteration_keeps_better_move();
+    std::cout << "[PASS] interrupted iteration result\n";
     test_concurrent_context_isolation();
     std::cout << "[PASS] concurrent context isolation\n";
     test_singular_search_decisions();

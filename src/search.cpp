@@ -1350,13 +1350,16 @@ static SearchResult search_impl(
 
         // Generate and order root moves once per depth (outside aspiration retry loop).
         MoveList pseudo = generate_legal_moves(b);
-        Move tt_root = MOVE_NONE;
-        if (const TTEntry* e = context.table.probe(b.hash)) tt_root = e->best;
+        // The root is not stored in the TT, so the previous iteration's best move
+        // leads; a TT entry left by an earlier search only seeds the first one.
+        Move first_root = final_best_move;
+        if (first_root == MOVE_NONE)
+            if (const TTEntry* e = context.table.probe(b.hash)) first_root = e->best;
         ScoredMove ordered[256];
         for (int i = 0; i < pseudo.count; ++i) {
             Move m = pseudo.moves[i];
             int s = order_score(b, m, 0, H, ss);
-            if (tt_root != MOVE_NONE && m == tt_root) s += 2000000;
+            if (first_root != MOVE_NONE && m == first_root) s += 2000000;
             if (request.root_bias != 0)
                 s += ((i + request.root_bias) & 7) * 2;
             ordered[i] = {m, s};
@@ -1424,9 +1427,20 @@ static SearchResult search_impl(
                 }
 
                 if (score > current_alpha) current_alpha = score;
+
+                // The window has failed high and will be retried wider.
+                if (score >= current_beta && window_beta < INF) break;
             }
 
-            if (search_stopped(context, thread)) break;
+            if (search_stopped(context, thread)) {
+                // Keep a move already proven better in the interrupted iteration.
+                if (completed_depth > 0 && best_move_this_depth != MOVE_NONE
+                    && best_score_this_depth > window_alpha) {
+                    final_best_move = best_move_this_depth;
+                    final_best_score = best_score_this_depth;
+                }
+                break;
+            }
 
             if (legal_root_count == 0) {
                 const bool in_check = PositionRules::is_in_check(b);
@@ -1440,6 +1454,10 @@ static SearchResult search_impl(
                 continue;
             } else if (best_score_this_depth >= window_beta && window_beta < INF) {
                 window_beta = std::min(INF, window_beta + delta);
+                final_best_move = best_move_this_depth;
+                for (int i = 0; i < root_count; ++i)
+                    if (ordered[i].m == best_move_this_depth)
+                        ordered[i].score += 4000000;
                 delta *= Tune::asp_growth;
                 continue;
             }
