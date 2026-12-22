@@ -85,7 +85,7 @@ FEN_STATE_SRC := $(COMMON_SRC) fen_state.cpp
 MAKE_UNMAKE_SRC := $(COMMON_SRC) make_unmake.cpp
 SEE_TESTS_SRC := $(COMMON_SRC) see_tests.cpp
 EVAL_SYM_SRC := $(COMMON_SRC) eval_symmetry.cpp
-TT_SAFETY_SRC := ../src/tt.cpp tt_safety.cpp
+TT_SAFETY_SRC := tt_safety.cpp
 ATTACK_TABLE_SRC := ../src/attacks.cpp ../src/board.cpp ../src/zobrist.cpp attack_tables.cpp
 TIME_MANAGER_SRC := ../src/time_manager.cpp time_manager_test.cpp
 POSITION_RULES_SRC := \
@@ -251,7 +251,7 @@ $(SEE_TESTS_BIN): $(SEE_TESTS_SRC)
 $(EVAL_SYM_BIN): $(EVAL_SYM_SRC)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -o $@ $(EVAL_SYM_SRC)
 
-$(TT_SAFETY_BIN): $(TT_SAFETY_SRC)
+$(TT_SAFETY_BIN): $(TT_SAFETY_SRC) ../src/tt.cpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -o $@ $(TT_SAFETY_SRC)
 
 $(ATTACK_TABLE_BIN): $(ATTACK_TABLE_SRC)

@@ -13,9 +13,8 @@ static thread_local TTEntry probe_scratch;
 namespace {
 
 constexpr U64 PRESENT_BIT = 1ULL << 63;
-constexpr U64 LOCKED_VALUE = 1ULL << 62;
 constexpr U64 AGE_MASK = 0xFFULL;
-constexpr U64 KEY_MASK = ~(PRESENT_BIT | LOCKED_VALUE | AGE_MASK);
+constexpr U64 KEY_MASK = ~(PRESENT_BIT | AGE_MASK);
 constexpr U64 MOVE_MASK = (1ULL << 17) - 1;
 
 U64 pack_payload(int score, int eval, int depth, TTFlag flag,
@@ -59,63 +58,34 @@ bool publication_matches(U64 key_age, U64 key, unsigned index_bits) {
         == (publication_value(key, 0, index_bits) & KEY_MASK);
 }
 
-bool read_slot(const TTSlot &slot, U64 key, unsigned index_bits,
-               TTEntry &entry, U64 *observed = nullptr) {
-    const U64 key_age_before =
-        slot.key_age.load(std::memory_order_acquire);
-    if ((key_age_before & PRESENT_BIT) == 0
-        || !publication_matches(key_age_before, key, index_bits))
-        return false;
-
-    const U64 payload = slot.payload.load(std::memory_order_relaxed);
-    const U64 key_age_after =
-        slot.key_age.load(std::memory_order_acquire);
-    if (key_age_before != key_age_after) return false;
-
-    entry = unpack_entry(key, key_age_after, payload);
-    if (observed) *observed = key_age_after;
-    return true;
+// Slots are lockless. The key word holds publication ^ payload, so words from two
+// different writes decode to a foreign key and read as a miss. Only payloads that
+// differ solely in the low score byte can slip through, landing in the age bits.
+U64 load_slot(const TTSlot &slot, U64 &payload) {
+    const U64 key_age = slot.key_age.load(std::memory_order_relaxed);
+    payload = slot.payload.load(std::memory_order_relaxed);
+    return key_age ^ payload;
 }
 
-bool read_slot_any(const TTSlot &slot, unsigned index_bits, SIZE_T bucket_index,
-                   TTEntry &entry, U64 &observed) {
-    const U64 key_age_before =
-        slot.key_age.load(std::memory_order_acquire);
-    if ((key_age_before & PRESENT_BIT) == 0) {
-        observed = key_age_before;
-        return false;
-    }
-
-    const U64 payload = slot.payload.load(std::memory_order_relaxed);
-    const U64 key_age_after =
-        slot.key_age.load(std::memory_order_acquire);
-    if (key_age_before != key_age_after) return false;
-
-    const U64 high_key = (key_age_after & KEY_MASK) >> 8;
-    const U64 key = (high_key << index_bits) | bucket_index;
-    entry = unpack_entry(key, key_age_after, payload);
-    observed = key_age_after;
-    return true;
-}
-
-bool lock_slot(TTSlot &slot, U64 expected) {
-    if (expected == LOCKED_VALUE) return false;
-    return slot.key_age.compare_exchange_strong(
-        expected, LOCKED_VALUE,
-        std::memory_order_acquire,
-        std::memory_order_relaxed);
-}
-
-void publish_slot(TTSlot &slot, const TTEntry &entry,
-                  unsigned index_bits) {
-    slot.payload.store(
-        pack_payload(entry.score, entry.eval, entry.depth,
-                     static_cast<TTFlag>(entry.flag),
-                     entry.best, entry.has_eval),
-        std::memory_order_relaxed);
+void publish_slot(TTSlot &slot, const TTEntry &entry, unsigned index_bits) {
+    const U64 payload = pack_payload(
+        entry.score, entry.eval, entry.depth,
+        static_cast<TTFlag>(entry.flag), entry.best, entry.has_eval);
     slot.key_age.store(
-        publication_value(entry.key, entry.age, index_bits),
-        std::memory_order_release);
+        publication_value(entry.key, entry.age, index_bits) ^ payload,
+        std::memory_order_relaxed);
+    slot.payload.store(payload, std::memory_order_relaxed);
+}
+
+bool read_slot(const TTSlot &slot, U64 key, unsigned index_bits,
+               TTEntry &entry) {
+    U64 payload;
+    const U64 publication = load_slot(slot, payload);
+    if ((publication & PRESENT_BIT) == 0
+        || !publication_matches(publication, key, index_bits))
+        return false;
+    entry = unpack_entry(key, publication, payload);
+    return true;
 }
 
 SIZE_T round_down_power2(SIZE_T n) {
@@ -142,11 +112,8 @@ void TranspositionTable::clear() {
     if (!table) return;
     for (SIZE_T i = 0; i < bucket_count; ++i) {
         for (TTSlot &slot : table[i].entries) {
-            U64 expected = slot.key_age.load(std::memory_order_relaxed);
-            while (!lock_slot(slot, expected))
-                expected = slot.key_age.load(std::memory_order_relaxed);
+            slot.key_age.store(0, std::memory_order_relaxed);
             slot.payload.store(0, std::memory_order_relaxed);
-            slot.key_age.store(0, std::memory_order_release);
         }
     }
     generation.store(0, std::memory_order_relaxed);
@@ -172,9 +139,10 @@ int TranspositionTable::hashfull() const {
 
     for (SIZE_T i = 0; i < slots; ++i) {
         const TTSlot &slot = table[i / TT_BUCKET_SIZE].entries[i % TT_BUCKET_SIZE];
-        const U64 key_age = slot.key_age.load(std::memory_order_relaxed);
-        if ((key_age & PRESENT_BIT) != 0
-            && static_cast<U8>(key_age & AGE_MASK) == age)
+        U64 payload;
+        const U64 publication = load_slot(slot, payload);
+        if ((publication & PRESENT_BIT) != 0
+            && static_cast<U8>(publication & AGE_MASK) == age)
             ++occupied;
     }
 
@@ -230,71 +198,44 @@ void TranspositionTable::store(U64 key, int depth, int score, TTFlag flag,
         if (changed) entry.age = age;
     };
 
-    for (int attempt = 0; attempt < 4; ++attempt) {
-        for (TTSlot &slot : bucket.entries) {
-            TTEntry entry;
-            U64 observed;
-            if (!read_slot(slot, key, index_bits, entry, &observed)) continue;
-            if (!lock_slot(slot, observed)) break;
+    TTSlot *victim = nullptr;
+    int victim_depth = 0;
+    bool victim_old = false;
+
+    for (TTSlot &slot : bucket.entries) {
+        U64 payload;
+        const U64 publication = load_slot(slot, payload);
+        if ((publication & PRESENT_BIT) == 0) {
+            victim = &slot;
+            break;
+        }
+        const TTEntry candidate = unpack_entry(key, publication, payload);
+        if (publication_matches(publication, key, index_bits)) {
+            TTEntry entry = candidate;
             update(entry);
             publish_slot(slot, entry, index_bits);
             return;
         }
 
-        TTSlot *victim = nullptr;
-        TTEntry victim_entry;
-        U64 victim_publication = 0;
-
-        for (TTSlot &slot : bucket.entries) {
-            TTEntry candidate;
-            U64 observed = 0;
-            if (!read_slot_any(
-                    slot, index_bits, bucket_index, candidate, observed)) {
-                if (observed == 0) {
-                    victim = &slot;
-                    victim_publication = 0;
-                    break;
-                }
-                continue;
-            }
-
-            if (!victim) {
-                victim = &slot;
-                victim_entry = candidate;
-                victim_publication = observed;
-                continue;
-            }
-
-            const bool candidate_old = candidate.age != age;
-            const bool victim_old = victim_entry.age != age;
-            if ((candidate_old && !victim_old)
-                || (candidate_old == victim_old
-                    && candidate.depth < victim_entry.depth)) {
-                victim = &slot;
-                victim_entry = candidate;
-                victim_publication = observed;
-            }
+        const bool candidate_old = candidate.age != age;
+        if (!victim || (candidate_old && !victim_old)
+            || (candidate_old == victim_old && candidate.depth < victim_depth)) {
+            victim = &slot;
+            victim_depth = candidate.depth;
+            victim_old = candidate_old;
         }
-
-        if (!victim || !lock_slot(*victim, victim_publication)) continue;
-        if (victim_publication != 0 && victim_entry.key == key) {
-            update(victim_entry);
-            publish_slot(*victim, victim_entry, index_bits);
-            return;
-        }
-
-        TTEntry fresh;
-        fresh.key = key;
-        fresh.depth = static_cast<I8>(std::clamp(depth, -1, 127));
-        fresh.score = score;
-        fresh.flag = static_cast<U8>(flag);
-        fresh.age = age;
-        fresh.best = best;
-        fresh.has_eval = has_eval;
-        fresh.eval = has_eval ? eval : 0;
-        publish_slot(*victim, fresh, index_bits);
-        return;
     }
+
+    TTEntry fresh;
+    fresh.key = key;
+    fresh.depth = static_cast<I8>(std::clamp(depth, -1, 127));
+    fresh.score = score;
+    fresh.flag = static_cast<U8>(flag);
+    fresh.age = age;
+    fresh.best = best;
+    fresh.has_eval = has_eval;
+    fresh.eval = has_eval ? eval : 0;
+    publish_slot(*victim, fresh, index_bits);
 }
 
 void TranspositionTable::store_eval(U64 key, int eval) {
@@ -304,33 +245,24 @@ void TranspositionTable::store_eval(U64 key, int eval) {
     TTBucket &bucket = table[bucket_index];
     const U8 age = generation.load(std::memory_order_relaxed);
 
-    for (int attempt = 0; attempt < 4; ++attempt) {
-        for (TTSlot &slot : bucket.entries) {
-            TTEntry entry;
-            U64 observed;
-            if (!read_slot(slot, key, index_bits, entry, &observed)) continue;
-            if (!lock_slot(slot, observed)) break;
-            entry.eval = eval;
-            entry.has_eval = true;
-            entry.age = age;
-            publish_slot(slot, entry, index_bits);
-            return;
+    // Slots fill in order and are never emptied individually, so an empty slot
+    // means the key is absent.
+    for (TTSlot &slot : bucket.entries) {
+        U64 payload;
+        const U64 publication = load_slot(slot, payload);
+        TTEntry entry;
+        if ((publication & PRESENT_BIT) == 0) {
+            entry.key = key;
+        } else if (publication_matches(publication, key, index_bits)) {
+            entry = unpack_entry(key, publication, payload);
+        } else {
+            continue;
         }
-
-        for (TTSlot &slot : bucket.entries) {
-            U64 expected = 0;
-            if (!lock_slot(slot, expected)) continue;
-
-            TTEntry fresh;
-            fresh.key = key;
-            fresh.depth = -1;
-            fresh.flag = TT_EXACT;
-            fresh.age = age;
-            fresh.eval = eval;
-            fresh.has_eval = true;
-            publish_slot(slot, fresh, index_bits);
-            return;
-        }
+        entry.eval = eval;
+        entry.has_eval = true;
+        entry.age = age;
+        publish_slot(slot, entry, index_bits);
+        return;
     }
 }
 

@@ -1,4 +1,5 @@
-#include "tt.h"
+// Reach the slot encoding directly so a torn write can be staged exactly.
+#include "../src/tt.cpp"
 
 #include <atomic>
 #include <iostream>
@@ -19,11 +20,44 @@ static bool require(bool cond, const char *msg) {
     return cond;
 }
 
+// Interleaved writers can leave one entry's key word beside another's payload.
+static bool torn_slots_are_rejected() {
+    using namespace SHAYVERI;
+    constexpr unsigned index_bits = 14;
+    TTEntry a;
+    a.key = 0x123456789ABCDEF0ULL;
+    a.depth = 12;
+    a.score = 111;
+    a.best = create_ep_move(12, 28);
+    TTEntry b = a;
+    b.key = a.key ^ (0x5A5AULL << 40);
+    b.depth = 7;
+    b.score = -999;
+    b.best = create_ep_move(6, 21);
+
+    TTSlot sa, sb, torn;
+    publish_slot(sa, a, index_bits);
+    publish_slot(sb, b, index_bits);
+    TTEntry out;
+    if (!read_slot(sa, a.key, index_bits, out) || out.score != a.score
+        || read_slot(sa, b.key, index_bits, out))
+        return false;
+    torn.key_age.store(sa.key_age.load());
+    torn.payload.store(sb.payload.load());
+    if (read_slot(torn, a.key, index_bits, out) || read_slot(torn, b.key, index_bits, out))
+        return false;
+    torn.key_age.store(sb.key_age.load());
+    torn.payload.store(sa.payload.load());
+    return !read_slot(torn, a.key, index_bits, out)
+        && !read_slot(torn, b.key, index_bits, out);
+}
+
 int main() {
     TranspositionTable tt;
     tt.resize(1);
 
     int failures = 0;
+    if (!require(torn_slots_are_rejected(), "torn slot accepted")) ++failures;
     const U64 key = 0x123456789ABCDEF0ULL;
 
     tt.store(key, 4, 111, TT_LOWER, MOVE_NONE);
