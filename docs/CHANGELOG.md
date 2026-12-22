@@ -38,9 +38,9 @@ pairing at LTC. The framework is described in
 - Added Syzygy tablebase probing through Fathom and the UCI option
   `SyzygyPath`. DTZ tables choose the root move, and WDL tables score positions
   inside the search.
-- Improved single-thread speed by `+24.8%` on the same machine, from `1,828` to
-  `2,281` thousand nodes per second, by trying the hash move before generating
-  moves and pruning moves without making them.
+- Improved single-thread speed by `+62.7%` over v2.10.1 on the same machine,
+  from `1,608` to `2,617`, counting nodes the same way. The hash move is now
+  tried before generating moves, and moves are pruned without making them.
 - Deferred NNUE accumulator updates until a position needs them and moved AVX2
   SCReLU inference to 16-bit lanes with identical scores.
 - Stored quiescence results and static evaluations in the transposition table,
