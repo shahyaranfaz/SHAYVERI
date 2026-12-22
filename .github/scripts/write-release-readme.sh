@@ -124,7 +124,7 @@ EOF
       started=1
     }
     $0 ~ "^### " tag " " { found=1; next }
-    found && /^### / { exit }
+    found && /^###? / { exit }
     found && /^\*\*Default network:\*\*/ { next }
     found { emit($0) }
     END { if (unwrap == "true") flush_paragraph() }
