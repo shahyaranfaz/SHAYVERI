@@ -18,7 +18,8 @@ compared on the same machine.
 
 `baseline.py` runs four kinds of checks:
 
-1. The trusted single-threaded bench, whose expected node count is `115898`.
+1. The trusted single-threaded bench, whose expected node count is
+   `BENCH_SIGNATURE_NODES` in `debug/uci_check.py`.
 2. Fixed-depth and fixed-node searches for deterministic best-move checks.
 3. Timed searches at several thread counts for Lazy SMP scaling.
 4. A small tactical best-move signature for correctness.

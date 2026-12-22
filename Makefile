@@ -110,6 +110,7 @@ PGO_USE_FLAGS := \
 	-Werror=coverage-mismatch \
 	-Werror=missing-profile
 PGO_REPORT_FLAGS := -fopt-info-all
+BENCH_NODES = $(shell sed -n 's/^BENCH_SIGNATURE_NODES = //p' debug/uci_check.py)
 PGO_V3_CXXFLAGS := $(subst -march=native,-march=x86-64-v3,$(CXXFLAGS))
 
 all: $(BIN)
@@ -180,7 +181,7 @@ pgo-use: $(SRC) $(HEADERS)
 	printf 'uci\nisready\nbench 16 1 3 default depth\nquit\n' | ./$(PGO_BIN) > $(PGO_TRAIN_DIR)/optimized-check.txt
 	grep -q '^uciok$$' $(PGO_TRAIN_DIR)/optimized-check.txt
 	grep -q '^readyok$$' $(PGO_TRAIN_DIR)/optimized-check.txt
-	grep -q '^Nodes: 115898$$' $(PGO_TRAIN_DIR)/optimized-check.txt
+	grep -q '^Nodes: $(BENCH_NODES)$$' $(PGO_TRAIN_DIR)/optimized-check.txt
 
 pgo-report:
 	test -s $(PGO_TRAIN_DIR)/build-manifest.txt

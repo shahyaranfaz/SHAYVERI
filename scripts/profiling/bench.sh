@@ -9,7 +9,7 @@ ENGINE="${ENGINE:-$REPO_ROOT/SHAYVERI}"
 CPU="${CPU:-0}"
 RUNS="${RUNS:-11}"
 THREADS="${THREADS:-1}"
-EXPECTED_NODES="${EXPECTED_NODES:-115898}"
+EXPECTED_NODES="${EXPECTED_NODES:-$(sed -n 's/^BENCH_SIGNATURE_NODES = //p' "$REPO_ROOT/debug/uci_check.py")}"
 
 if [[ ! -x "$ENGINE" ]]; then
     echo "engine not executable: $ENGINE (build it with: make)" >&2

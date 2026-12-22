@@ -28,9 +28,13 @@ from workloads import PGO_POSITION_CASES, POSITION_CASES, TACTICAL_CASES, TIMED_
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
 DEFAULT_ENGINE = REPO_ROOT / "SHAYVERI"
-EXPECTED_BENCH_NODES = 115898
+EXPECTED_BENCH_NODES = int(re.search(
+    r"^BENCH_SIGNATURE_NODES = (\d+)",
+    (REPO_ROOT / "debug" / "uci_check.py").read_text(encoding="utf-8"),
+    re.MULTILINE,
+).group(1))
 INFO_RE = re.compile(
-    r"^info depth (?P<depth>\d+) score (?P<score_type>cp|mate) "
+    r"^info depth (?P<depth>\d+)(?: seldepth \d+)? score (?P<score_type>cp|mate) "
     r"(?P<score>-?\d+).*?\bnodes (?P<nodes>\d+)\s+nps (?P<nps>\d+)"
 )
 
