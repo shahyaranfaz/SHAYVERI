@@ -51,7 +51,7 @@ SANITIZE_CXXFLAGS := \
 SANITIZE_LDFLAGS := -lpthread $(SANITIZER_FLAGS)
 SANITIZE_BIN := SHAYVERI_sanitize
 TSAN_BIN := SHAYVERI_tsan
-TSAN_CXXFLAGS := -std=c++20 -O1 -g -mbmi2 -march=native -fno-omit-frame-pointer -fsanitize=thread
+TSAN_CXXFLAGS := -std=c++20 -O1 -g -mbmi2 -march=native -fno-omit-frame-pointer -fsanitize=thread -include debug/tsan_compat.h
 SANITIZE_DATAGEN_GAMES ?= 100
 SANITIZE_DATAGEN_THREADS ?= 2
 SANITIZE_CUTECHESS_GAMES ?= 200

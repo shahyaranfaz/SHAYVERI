@@ -129,8 +129,10 @@ int main(int argc, char **argv) {
 
     Board concurrent = position("7k/8/8/8/8/8/6Q1/6K1 w - - 0 1");
     std::atomic<bool> valid{true};
+    constexpr int PROBE_THREADS = 4;
     std::vector<std::thread> probes;
-    for (int i = 0; i < 4; ++i) {
+    probes.reserve(PROBE_THREADS);
+    for (int i = 0; i < PROBE_THREADS; ++i) {
         probes.emplace_back([&] {
             for (int j = 0; j < 20; ++j) {
                 if (Tablebase::probe_wdl(concurrent) != Tablebase::WDL::Win ||
