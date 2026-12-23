@@ -50,6 +50,8 @@ as of v2.10.1.
   returned fail-soft scores, and improved root move ordering and the handling of
   interrupted iterations.
 - Fixed pawn correction history and extended it to quiescence search.
+- Retuned eleven search parameters over 240,000 games at `10+0.1` and corrected
+  the node type passed to ProbCut searches.
 - Fixed false draw scores in null-move searches, false stalemates caused by
   pruning, and repetition detection after null moves and double pawn pushes.
 - Fixed lost `stop` commands, `searchmoves` parsing, expired clocks, and delayed

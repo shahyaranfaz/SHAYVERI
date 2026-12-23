@@ -45,7 +45,7 @@
 namespace SHAYVERI {
 
 // Must equal the release tag; the release workflow checks it.
-static constexpr char ENGINE_VERSION[] = "v3.0.0-dev";
+static constexpr char ENGINE_VERSION[] = "v3.0.0";
 
 // ======
 // UCI options (written by setoption, read by go / search)
