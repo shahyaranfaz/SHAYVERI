@@ -10,13 +10,13 @@ Use this checklist for every published SHAYVERI release. Commands use
   [`build-release.yml`](../.github/workflows/build-release.yml) and its release
   metadata to
   [`write-release-readme.sh`](../.github/scripts/write-release-readme.sh).
-- [ ] Freeze the release scope, production defaults, and default NNUE.
-- [ ] Remove temporary gates and unfinished experimental behaviour.
-- [ ] Confirm tuning-only options are absent from the production UCI handshake.
+- [x] Freeze the release scope, production defaults, and default NNUE.
+- [x] Remove temporary gates and unfinished experimental behaviour.
+- [x] Confirm tuning-only options are absent from the production UCI handshake.
 
 ## 2. Build and verify
 
-- [ ] Run tests and sanitize suite (LSAN unavailable).
+- [x] Run tests and sanitize suite (LSAN unavailable).
 ```sh
 make -j23
 make test -j23
@@ -25,14 +25,14 @@ printf 'uci\nisready\nquit\n' | ./SHAYVERI
 printf 'bench 16 1 3 default depth\nquit\n' | ./SHAYVERI
 ```
 
-- [ ] Confirm repeated benches produce the same node signature.
-- [ ] If an intentional search change altered the signature, update
+- [x] Confirm repeated benches produce the same node signature.
+- [x] If an intentional search change altered the signature, update
   [`debug/uci_check.py`](../debug/uci_check.py), all four profiling scripts,
   the profiling README, and the overall Makefile used by the PGO build.
 
 ## 3. Validate strength
 
-- [ ] Run the anchored release pin exactly as described in
+- [x] Run the anchored release pin exactly as described in
   [`scripts/elo_pin/README.md`](../scripts/elo_pin/README.md).
 
 Start the master:
@@ -63,11 +63,11 @@ PIN_ROOT="$PWD" ./watch.sh
 
 ## 4. Finalize documentation
 
-- [ ] Ensure [`CHANGELOG.md`](CHANGELOG.md) describes every engine change.
-- [ ] Remove `(Unreleased)`, candidate ranges, and pending-validation wording.
+- [x] Ensure [`CHANGELOG.md`](CHANGELOG.md) describes every engine change.
+- [x] Remove `(Unreleased)`, candidate ranges, and pending-validation wording.
 - [ ] Update [`README.md`](../README.md), [`ELO.md`](ELO.md), and
   [`index.html`](../index.html) with the release and applicable results.
-- [ ] Remove obsolete internal names, paths, versions, and milestone wording.
+- [x] Remove obsolete internal names, paths, versions, and milestone wording.
 - [x] Update [`NNUE.md`](NNUE.md) with the new version's architecture and its
   release history, plus any newly added architecture support.
 

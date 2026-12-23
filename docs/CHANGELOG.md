@@ -41,17 +41,15 @@ as of v2.10.1.
 - Added Syzygy tablebase probing through Fathom and the UCI option
   `SyzygyPath`. DTZ tables choose the root move, and WDL tables score positions
   inside the search.
-- Improved single-thread speed by `+62.7%` over v2.10.1 on the same machine,
-  from `1,608` to `2,617`, counting nodes the same way. The hash move is now
-  tried before generating moves, and moves are pruned without making them.
+- Improved single-threaded search speed by `+62.7%` on the same machine, from
+  `1.61M` to `2.62M` NPS, counting nodes the same way.
 - Deferred NNUE accumulator updates until a position needs them and moved AVX2
   SCReLU inference to 16-bit lanes with identical scores.
 - Stored quiescence results and static evaluations in the transposition table,
   returned fail-soft scores, and improved root move ordering and the handling of
   interrupted iterations.
 - Fixed pawn correction history and extended it to quiescence search.
-- Retuned eleven search parameters over 240,000 games at `10+0.1` and corrected
-  the node type passed to ProbCut searches.
+- Fixed the node type passed to ProbCut searches.
 - Fixed false draw scores in null-move searches, false stalemates caused by
   pruning, and repetition detection after null moves and double pawn pushes.
 - Fixed lost `stop` commands, `searchmoves` parsing, expired clocks, and delayed
