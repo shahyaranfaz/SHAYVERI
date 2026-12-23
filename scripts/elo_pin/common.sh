@@ -35,9 +35,16 @@ GAMES_PER_PAIR_4T="${GAMES_PER_PAIR_4T:-400}"
 SHARD_PAIR_GAMES_1T="${SHARD_PAIR_GAMES_1T:-20}"
 SHARD_PAIR_GAMES_4T="${SHARD_PAIR_GAMES_4T:-4}"
 
-NAME_ID="${NAME_ID:-SHAYVERI $RELEASE_ID / NNUE}"
-NNUE_NAME="${NNUE_NAME:-$NAME_ID}"
-PREV_NAME="${PREV_NAME:-SHAYVERI $PREV_RELEASE_ID / NNUE}"
+# v2 releases also shipped HCE, so their names carry the evaluator.
+release_name() {
+  case "$1" in
+    v2.*) printf 'SHAYVERI %s / NNUE' "$1" ;;
+    *) printf 'SHAYVERI %s' "$1" ;;
+  esac
+}
+
+NNUE_NAME="${NNUE_NAME:-$(release_name "$RELEASE_ID")}"
+PREV_NAME="${PREV_NAME:-$(release_name "$PREV_RELEASE_ID")}"
 NET="${NET:-}"
 SHAYVERI_OPTIONS="${SHAYVERI_OPTIONS:-option.OwnBook=false option.BookInfoDepth=0}"
 

@@ -24,7 +24,7 @@ mkdir -p "$CHECK_ROOT"/{books,engines}
 : > "$CHECK_ROOT/books/check.epd"
 : > "$CHECK_ROOT/anchors"
 
-for engine in SHAYVERI SHAYVERI_v0.0.1 Alexandria9 Berserk13 Ethereal14 PlentyChess7 Weiss2 \
+for engine in SHAYVERI SHAYVERI_v2.0.1 Alexandria9 Berserk13 Ethereal14 PlentyChess7 Weiss2 \
   Stockfish18; do
   cat > "$CHECK_ROOT/engines/$engine" <<EOF
 #!/usr/bin/env bash
@@ -112,7 +112,7 @@ run_master() {
   FASTCHESS="$CHECK_ROOT/fastchess" \
   PYTHON_BIN="$PYTHON_BIN" \
   RELEASE_ID=v0.0.2 \
-  PREV_RELEASE_ID=v0.0.1 \
+  PREV_RELEASE_ID=v2.0.1 \
   POLL_SECONDS=1 \
   HEARTBEAT_SECONDS=1 \
   STALE_SECONDS=4 \
@@ -225,8 +225,10 @@ for pool in 1t:216:4 4t:144:4; do
   done
   games="$(grep -c '^\[Event ' "$output_dir/rating_pool.pgn")"
   [[ "$games" == "$expected_games" ]] || fail "$pool has $games games, expected $expected_games"
-  grep -Fxq "SHAYVERI v0.0.1 / NNUE"$'\t'"$expected_losses"$'\t2' "$output_dir/losses.tsv" || \
+  grep -Fxq "SHAYVERI v2.0.1 / NNUE"$'\t'"$expected_losses"$'\t2' "$output_dir/losses.tsv" || \
     fail "$pool has the wrong loss counts"
+  grep -Fxq "SHAYVERI v0.0.2"$'\t0\t0' "$output_dir/losses.tsv" || \
+    fail "$pool has the wrong name for the release"
   [[ "$(wc -l < "$output_dir/losses.tsv")" == 10 ]] || fail "$pool losses do not list 9 engines"
 done
 [[ "$(grep -cE '^[0-9a-f]{64} ' "$CHECK_ROOT/outputs/v0.0.2/run_info.txt")" == 8 ]] || \
