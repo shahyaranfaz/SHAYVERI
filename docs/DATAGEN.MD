@@ -81,10 +81,11 @@ The direct engine CLI defaults provide a general datagen baseline:
 - summaries written for every run
 - DONE marker written only after successful C++ datagen completion
 
-The production worker in `scripts/datagen/worker_datagen.sh` supplies its own
-explicit recipe. In particular, it writes `bullet-v1`, limits each game to 16
-samples, retains duplicate positions, and disables adjudication by default.
-These worker settings override the corresponding direct engine defaults.
+The worker scripts that ran datagen on several machines are not part of v3. The
+last copy is in
+[v2.10.1](https://github.com/shahyaranfaz/SHAYVERI/tree/v2.10.1/scripts/datagen).
+They wrote `bullet-v1`, limited each game to 16 samples, retained duplicate
+positions, and disabled adjudication.
 
 If `--eval-file` is omitted, the embedded default net is used. Use
 `--eval-file "<embedded>"` for the same behavior, pass an explicit `.nnue` path
