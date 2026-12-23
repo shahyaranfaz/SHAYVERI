@@ -13,13 +13,15 @@ This distinction concerns versioning and release organization and does not
 necessarily reflect the rigour of testing performed on the engine.
 
 Since v2.3.0, all releases were pinned against a broad collection of reputable
-engines. These pins include 800 games per pairing at `10+0.1` (STC) and 200
-games per pairing at `90+0.5` (LTC). The framework is described in
-[`scripts/elo_pin/README.md`](../scripts/elo_pin/README.md).
+engines. Up to v2.10.1, these pins included 800 games per pairing at `10+0.1`
+(STC) and 200 games per pairing at `90+0.5` (LTC). Since v3.0.0, they include
+800 games per pairing with one thread and 400 with four, both at `10+0.1`, and
+the previous release plays in the same pool. The current framework is described
+in [`scripts/elo_pin/README.md`](../scripts/elo_pin/README.md).
 
-Prior releases were retroactively pinned at the same time controls and against
-the same pool, though with 200 games per pairing at STC and 100 games per
-pairing at LTC. The framework is described in
+Releases before v2.3.0 were retroactively pinned at the STC and LTC time
+controls against the same pool, though with 200 games per pairing at STC and 100
+games per pairing at LTC. The framework is described in
 [`scripts/historical_pin/README.md`](../scripts/historical_pin/README.md).
 
 ## CCRL Contention Era
@@ -53,8 +55,8 @@ pairing at LTC. The framework is described in
   `bestmove` output. Forced moves are now played after a short search.
 - Counted depth-zero nodes once instead of twice, so reported NPS is lower than
   in earlier versions for the same work.
-- Recorded `TBD` at STC and `TBD` at LTC, improvements of TBD STC and TBD LTC
-  over v2.10.1 on the same anchors, in a pool without the HCE configuration.
+- Recorded `TBD` with one thread and `TBD` with four at `10+0.1`, improvements
+  of TBD and TBD over v2.10.1 in the same pools.
 
 ## NNUE Era
 

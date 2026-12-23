@@ -24,16 +24,16 @@ matches and rating lists are in [`docs/TESTERS.md`](docs/TESTERS.md).
 
 ## Elo results
 
-|           Engine | Evaluation | Time control | Rating |   Error |
-|-----------------:|-----------:|-------------:|-------:|--------:|
-|  SHAYVERI v3.0.0 |       NNUE |   STC 10+0.1 |    TBD |     TBD |
-|  SHAYVERI v3.0.0 |       NNUE |   LTC 90+0.5 |    TBD |     TBD |
-| SHAYVERI v2.10.1 |       NNUE |   STC 10+0.1 | 3261.4 | +/-16.0 |
-| SHAYVERI v2.10.1 |       NNUE |   LTC 90+0.5 | 3320.6 | +/-30.3 |
+|           Engine | Threads | Time control | Rating | Error |
+|-----------------:|--------:|-------------:|-------:|------:|
+|  SHAYVERI v3.0.0 |       1 |       10+0.1 |    TBD |   TBD |
+|  SHAYVERI v3.0.0 |       4 |       10+0.1 |    TBD |   TBD |
+| SHAYVERI v2.10.1 |       1 |       10+0.1 |    TBD |   TBD |
+| SHAYVERI v2.10.1 |       4 |       10+0.1 |    TBD |   TBD |
 
-Against the identically anchored v2.10.1 results, v3.0.0 gained TBD Elo at STC
-and TBD Elo at LTC. The v3.0.0 pool has eight engines instead of nine, because
-the HCE configuration no longer exists.
+Both releases play in the same pools with 64 MB of hash. v3.0.0 gained TBD Elo
+over v2.10.1 with one thread and TBD Elo with four. Ratings from earlier pins
+are in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ## Architecture
 

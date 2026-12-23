@@ -32,20 +32,19 @@ printf 'bench 16 1 3 default depth\nquit\n' | ./SHAYVERI
 
 ## 3. Validate strength
 
-- [ ] Run a 1,000-game colour-paired match against the previous public release
-  at `5+0.05`, one thread, and 64 MB hash.
-- [ ] Run the anchored STC and LTC release pin exactly as described in
+- [ ] Run the anchored release pin exactly as described in
   [`scripts/elo_pin/README.md`](../scripts/elo_pin/README.md).
 
 Start the master:
 
 ```sh
 cd ~/elo_pin
-PIN_ROOT="$PWD" RELEASE_ID=v2.9.1 \
-  NET= REGISTER_SECONDS=300 ./master.sh
+PIN_ROOT="$PWD" RELEASE_ID=v2.9.1 PREV_RELEASE_ID=v2.9.0 \
+  NET= ./master.sh
 ```
 
-Start one worker on each participating machine:
+When it reports `ready for workers`, start one worker on each participating
+machine:
 
 ```sh
 cd ~/elo_pin
@@ -59,7 +58,8 @@ cd ~/elo_pin
 PIN_ROOT="$PWD" ./watch.sh
 ```
 
-- [ ] Confirm both phases completed successfully.
+- [ ] Confirm the master reports `release pin complete`.
+- [ ] Review `losses.tsv` in both pools for time losses and crashes.
 
 ## 4. Finalize documentation
 
