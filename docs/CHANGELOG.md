@@ -56,6 +56,8 @@ as of v2.10.1.
   `bestmove` output. Forced moves are now played after a short search.
 - Counted depth-zero nodes once instead of twice, so reported NPS is lower than
   in earlier versions for the same work.
+- Rebuilt the opening book from 115,480 TWIC games up to December 2026, now
+  covering 49,702 positions.
 - Recorded `TBD` with one thread and `TBD` with four at `10+0.1`, improvements
   of TBD and TBD over v2.10.1 in the same pools.
 
