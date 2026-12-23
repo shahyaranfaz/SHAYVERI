@@ -22,7 +22,8 @@ in [`scripts/elo_pin/README.md`](../scripts/elo_pin/README.md).
 Releases before v2.3.0 were retroactively pinned at the STC and LTC time
 controls against the same pool, though with 200 games per pairing at STC and 100
 games per pairing at LTC. The framework is described in
-[`scripts/historical_pin/README.md`](../scripts/historical_pin/README.md).
+[`scripts/historical_pin`](https://github.com/shahyaranfaz/SHAYVERI/tree/v2.10.1/scripts/historical_pin)
+as of v2.10.1.
 
 ## CCRL Contention Era
 

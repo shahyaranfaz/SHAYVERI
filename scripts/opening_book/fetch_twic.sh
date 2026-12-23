@@ -5,8 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUTPUTS_DIR="${SCRIPT_DIR}/outputs"
 ZIPDIR="${OUTPUTS_DIR}/zips"
 IDFILE="${ZIPDIR}/.last_id"
-ADDR="http://www.theweekinchess.com/zips/"
-WOPTS=""
+ADDR="${ADDR:-https://theweekinchess.com/zips}"
+WOPTS="--tries=3 --timeout=30"
+JOBS="${JOBS:-8}" # downloads at the same time
 PGNFILE="${OUTPUTS_DIR}/twic.pgn"
 TEMPFILE="${OUTPUTS_DIR}/temp.pgn"
 
@@ -42,60 +43,105 @@ else
     i=$1
 fi
 
+if ! [[ "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
+    echo "error: JOBS must be a positive integer" >&2
+    exit 1
+fi
+
+REBUILD="false"
 if [ "$#" -eq 3 ]; then
     PGNFILE=$3
     TEMPFILE="${PGNFILE}.temp"
     mkdir -p "$(dirname "$PGNFILE")"
+    REBUILD="true"
+fi
+ISSUES_FILE="${PGNFILE}.issues"
+
+# Leaves a valid archive in ZIPDIR, or nothing.
+fetch_issue() {
+    local zip_path="${ZIPDIR}/twic$1.zip"
+    if [ -s "$zip_path" ] && unzip -tq "$zip_path" >/dev/null 2>&1; then
+        return
+    fi
+    rm -f "$zip_path"
+    wget -q $WOPTS "$ADDR/twic$1g.zip" -O "$zip_path.part" || true
+    if unzip -tq "$zip_path.part" >/dev/null 2>&1; then
+        mv "$zip_path.part" "$zip_path"
+    else
+        rm -f "$zip_path.part"
+    fi
+}
+
+fetch_batch() {
+    local issue
+    for ((issue = $1; issue <= $2; issue++)); do
+        fetch_issue "$issue" &
+    done
+    wait
+}
+
+echo "Downloading issues $i to $last_i, $JOBS at a time..."
+DOWNLOADED=()
+MISSING=""
+while [ -z "$MISSING" ] && [ "$i" -le "$last_i" ]; do
+    batch_end=$((i + JOBS - 1))
+    if [ "$batch_end" -gt "$last_i" ]; then
+        batch_end=$last_i
+    fi
+    fetch_batch "$i" "$batch_end"
+    while [ "$i" -le "$batch_end" ]; do
+        if [ ! -s "${ZIPDIR}/twic${i}.zip" ]; then
+            MISSING=$i
+            break
+        fi
+        DOWNLOADED+=("$i")
+        i=$((i + 1))
+    done
+    echo "have issues up to $((i - 1))"
+done
+
+# A missing issue ends the archive only if the site says it does not exist
+# (wget exit status 8) and no later issue does. Otherwise a download failed, and
+# the corpus is left alone instead of being cut short.
+if [ -n "$MISSING" ]; then
+    status=0
+    wget -q $WOPTS --spider "$ADDR/twic${MISSING}g.zip" || status=$?
+    if [ "$status" -ne 8 ]; then
+        echo "error: issue $MISSING failed to download (wget status $status); run again" >&2
+        exit 1
+    fi
+    fetch_batch $((MISSING + 1)) $((MISSING + JOBS))
+    for ((later = MISSING + 1; later <= MISSING + JOBS; later++)); do
+        if [ -s "${ZIPDIR}/twic${later}.zip" ]; then
+            echo "error: issue $MISSING is missing but issue $later exists; run again" >&2
+            exit 1
+        fi
+    done
+fi
+
+if [ "$REBUILD" == "true" ]; then
+    if [ "${#DOWNLOADED[@]}" -eq 0 ]; then
+        echo "error: no issues found" >&2
+        exit 1
+    fi
     # Explicit ranges are full rebuilds, so never append duplicate games.
     : > "$PGNFILE"
 fi
 
-echo -e "Downloading issues \033[31m$i \033[0mto \033[31m${last_i}\033[0m"
-echo "Starting download from issue $i..."
-DOWNLOADED=""
-CONT="true"
-
-while [ "$CONT" == "true" ]; do
-    echo -ne "\033[33m downloading TWIC issue \033[31m$i\033[33m...."
-    dest_name="twic${i}.zip"
-    zip_path="${ZIPDIR}/${dest_name}"
-
-    if [ -s "$zip_path" ] && unzip -tq "$zip_path" >/dev/null 2>&1; then
-        echo -e "\033[36m cached"
-        DOWNLOADED="${DOWNLOADED} ${dest_name}"
-        i=$(($i + 1))
-        if [ $i -gt ${last_i} ]; then
-            CONT="false"
-        fi
-        continue
-    fi
-
-    rm -f "$zip_path"
-    wget -q $WOPTS "$ADDR/twic${i}g.zip" -O - > "$zip_path" || true
-    if [ -s "$zip_path" ] && unzip -tq "$zip_path" >/dev/null 2>&1; then
-        CONT="true"
-        echo -e "\033[32m done!"
-        DOWNLOADED="${DOWNLOADED} ${dest_name}"
-        i=$(($i+ 1))
-    else
-        echo -e "\033[31m failed or invalid archive!"
-        rm -f "$zip_path"
-        echo $((i - 1)) > "$IDFILE"
-        CONT="false"
-    fi
-    if [ $i -gt ${last_i} ]; then
-        CONT="false"
-    fi
-done
+# The issues in the corpus, one per line, for the book's metadata. A corpus
+# that predates this list keeps an unknown origin instead of a partial one.
+if [ ! -s "$PGNFILE" ]; then
+    : > "$ISSUES_FILE"
+fi
 
 echo
 echo -e "\033[33m ---------------------------------"
 echo
 echo -en "\033[31m Updating PGN file \033[32m$PGNFILE\033[31m (filtering for 2600+ rated players)...."
 
-for fname in ${DOWNLOADED}; do
+for issue in "${DOWNLOADED[@]}"; do
     # Extract to temporary file
-    unzip -c "$ZIPDIR/${fname}" > "$TEMPFILE"
+    unzip -c "$ZIPDIR/twic${issue}.zip" > "$TEMPFILE"
 
     # Filter games where both players are rated 2600+
     awk '
@@ -113,15 +159,15 @@ for fname in ${DOWNLOADED}; do
     }
 
     /^\[WhiteElo "([0-9]+)"\]/ {
-        match($0, /"([0-9]+)"/, arr)
-        white_elo = arr[1]
+        split($0, parts, "\"")
+        white_elo = parts[2]
         game = game $0 "\n"
         next
     }
 
     /^\[BlackElo "([0-9]+)"\]/ {
-        match($0, /"([0-9]+)"/, arr)
-        black_elo = arr[1]
+        split($0, parts, "\"")
+        black_elo = parts[2]
         game = game $0 "\n"
         next
     }
@@ -135,9 +181,14 @@ for fname in ${DOWNLOADED}; do
     }
     ' "$TEMPFILE" >> "$PGNFILE"
 
+    if [ -f "$ISSUES_FILE" ]; then
+        echo "$issue" >> "$ISSUES_FILE"
+    fi
+
     # Clean up temp file
     rm -f "$TEMPFILE"
 done
+echo $((i - 1)) > "$IDFILE"
 
 echo -e "\033[32m done! \033[0m"
 echo

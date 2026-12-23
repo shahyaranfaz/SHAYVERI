@@ -48,7 +48,7 @@ PREV_NAME="${PREV_NAME:-$(release_name "$PREV_RELEASE_ID")}"
 NET="${NET:-}"
 SHAYVERI_OPTIONS="${SHAYVERI_OPTIONS:-option.OwnBook=false option.BookInfoDepth=0}"
 
-# historical_pin plays this list too, so the previous release is added separately.
+# The two SHAYVERI releases are added separately.
 FIXED_OPPONENTS="Alexandria9,Berserk13,Ethereal14,PlentyChess7,Weiss2,SF2850,SF3000"
 PAIR_COUNT=36
 ORDO_FLAGS="${ORDO_FLAGS:--m anchors -W -D -s 5000 -n 23 -J -j h2h.txt -C cfs.csv -e err.csv -F 99}"

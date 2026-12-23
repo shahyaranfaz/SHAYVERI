@@ -156,7 +156,7 @@ not included in this repository.
 
 The self-built embedded book uses standard-chess games from The Week in Chess
 (TWIC) where both players are rated at least 2600. Its reproducible pipeline
-keeps the first 30 plies, aggregates observed moves for positions with at least
+keeps the first 24 plies, aggregates observed moves for positions with at least
 five weighted plays, and compiles the majority move without evaluator-specific
 metadata.
 
