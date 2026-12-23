@@ -15,29 +15,35 @@ OUTPUT_ROOT="${OUTPUT_ROOT:-$PIN_ROOT/outputs}"
 WORK_ROOT_BASE="${WORK_ROOT_BASE:-$PIN_ROOT/.work}"
 
 RELEASE_ID="${RELEASE_ID:-}"
-REGISTER_SECONDS="${REGISTER_SECONDS:-300}"
-EXPECTED_WORKERS="${EXPECTED_WORKERS:-10}"
+PREV_RELEASE_ID="${PREV_RELEASE_ID:-}"
+TIME_CONTROL="${TIME_CONTROL:-10+0.1}"
+HASH_MB="${HASH_MB:-64}"
 TIMEMARGIN="${TIMEMARGIN:-1000}"
 CONCURRENCY="${CONCURRENCY:-23}"
 RATING_INTERVAL="${RATING_INTERVAL:-0}"
 POLL_SECONDS="${POLL_SECONDS:-5}"
-WORKER_ACK_SECONDS="${WORKER_ACK_SECONDS:-120}"
+HEARTBEAT_SECONDS="${HEARTBEAT_SECONDS:-30}"
+STALE_SECONDS="${STALE_SECONDS:-300}"
+MAX_FAILED_TRIES="${MAX_FAILED_TRIES:-3}"
 BASE_SEED="${BASE_SEED:-270000}"
 OVERWRITE="${OVERWRITE:-0}"
 
-STC_GAMES_PER_PAIR="${STC_GAMES_PER_PAIR:-800}"
-LTC_GAMES_PER_PAIR="${LTC_GAMES_PER_PAIR:-200}"
-STC_SHARD_PAIR_GAMES="${STC_SHARD_PAIR_GAMES:-20}"
-LTC_SHARD_PAIR_GAMES="${LTC_SHARD_PAIR_GAMES:-10}"
+# A pool is named after its thread count. Shards are claimed in this order.
+POOLS=(1t 4t)
+GAMES_PER_PAIR_1T="${GAMES_PER_PAIR_1T:-800}"
+GAMES_PER_PAIR_4T="${GAMES_PER_PAIR_4T:-400}"
+SHARD_PAIR_GAMES_1T="${SHARD_PAIR_GAMES_1T:-20}"
+SHARD_PAIR_GAMES_4T="${SHARD_PAIR_GAMES_4T:-4}"
 
 NAME_ID="${NAME_ID:-SHAYVERI $RELEASE_ID / NNUE}"
 NNUE_NAME="${NNUE_NAME:-$NAME_ID}"
+PREV_NAME="${PREV_NAME:-SHAYVERI $PREV_RELEASE_ID / NNUE}"
 NET="${NET:-}"
 SHAYVERI_OPTIONS="${SHAYVERI_OPTIONS:-option.OwnBook=false option.BookInfoDepth=0}"
 
+# historical_pin plays this list too, so the previous release is added separately.
 FIXED_OPPONENTS="Alexandria9,Berserk13,Ethereal14,PlentyChess7,Weiss2,SF2850,SF3000"
-ENGINE_COUNT=8
-PAIR_COUNT=28
+PAIR_COUNT=36
 ORDO_FLAGS="${ORDO_FLAGS:--m anchors -W -D -s 5000 -n 23 -J -j h2h.txt -C cfs.csv -e err.csv -F 99}"
 
 die() {
@@ -63,28 +69,42 @@ run_work_dir() {
   printf '%s/%s' "$WORK_ROOT_BASE" "$run_id"
 }
 
-phase_tc() {
+pool_threads() {
+  printf '%s' "${1%t}"
+}
+
+pool_concurrency() {
+  printf '%s' "$((CONCURRENCY / $(pool_threads "$1")))"
+}
+
+pool_games_per_pair() {
   case "$1" in
-    stc) printf '10+0.1' ;;
-    ltc) printf '90+0.5' ;;
-    *) die "unknown phase: $1" ;;
+    1t) printf '%s' "$GAMES_PER_PAIR_1T" ;;
+    4t) printf '%s' "$GAMES_PER_PAIR_4T" ;;
+    *) die "unknown pool: $1" ;;
   esac
 }
 
-phase_games_per_pair() {
+pool_shard_pair_games() {
   case "$1" in
-    stc) printf '%s' "$STC_GAMES_PER_PAIR" ;;
-    ltc) printf '%s' "$LTC_GAMES_PER_PAIR" ;;
-    *) die "unknown phase: $1" ;;
+    1t) printf '%s' "$SHARD_PAIR_GAMES_1T" ;;
+    4t) printf '%s' "$SHARD_PAIR_GAMES_4T" ;;
+    *) die "unknown pool: $1" ;;
   esac
 }
 
-phase_shard_pair_games() {
+pool_seed_offset() {
   case "$1" in
-    stc) printf '%s' "$STC_SHARD_PAIR_GAMES" ;;
-    ltc) printf '%s' "$LTC_SHARD_PAIR_GAMES" ;;
-    *) die "unknown phase: $1" ;;
+    1t) printf '0' ;;
+    4t) printf '100000' ;;
+    *) die "unknown pool: $1" ;;
   esac
+}
+
+count_files() {
+  local dir="$1"
+  local glob="$2"
+  find "$dir" -maxdepth 1 -type f -name "$glob" 2>/dev/null | wc -l
 }
 
 engine_dir_arg() {
@@ -107,6 +127,12 @@ shayveri_nnue_engine_args() {
   printf '%s\n' -engine "name=$NNUE_NAME" "cmd=./SHAYVERI" \
     "dir=$(engine_dir_arg "$ENGINES_DIR")"
   [[ -z "$NET" ]] || printf '%s\n' "option.EvalFile=$NET"
+  shayveri_common_options
+}
+
+shayveri_prev_engine_args() {
+  printf '%s\n' -engine "name=$PREV_NAME" "cmd=./SHAYVERI_$PREV_RELEASE_ID" \
+    "dir=$(engine_dir_arg "$ENGINES_DIR")"
   shayveri_common_options
 }
 
@@ -133,10 +159,30 @@ opponent_engine_args() {
 
 tournament_engine_args() {
   shayveri_nnue_engine_args
+  shayveri_prev_engine_args
 
   IFS=',' read -ra opponent_list <<< "$FIXED_OPPONENTS"
   for opponent in "${opponent_list[@]}"; do
     [[ -n "$opponent" ]] || continue
     opponent_engine_args "$opponent"
   done
+}
+
+pool_players() {
+  printf '%s\n' "$NNUE_NAME" "$PREV_NAME"
+  tr ',' '\n' <<< "$FIXED_OPPONENTS"
+}
+
+engine_binaries() {
+  tournament_engine_args | sed -n 's|^cmd=\./||p' | sort -u
+}
+
+# The binaries and the external net, relative to ENGINES_DIR.
+engine_files() {
+  engine_binaries
+  [[ -z "$NET" ]] || printf '%s\n' "$NET"
+}
+
+uci_output() {
+  (cd "$ENGINES_DIR" && printf 'uci\nisready\nquit\n' | timeout 60 "./$1") 2>/dev/null || true
 }
