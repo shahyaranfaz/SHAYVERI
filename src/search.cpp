@@ -1008,7 +1008,7 @@ static int negamax(SearchContext &context, SearchThreadState &thread, Board &b, 
                 ++pc_tried;
 
                 const int score = -negamax(context, thread, b, reduced_depth, -pc_beta, -pc_beta + 1, ply + 1, H,
-                                           rep_stack, rep_len + 1, false, true, ss + 1);
+                                           rep_stack, rep_len + 1, false, !cut_node, ss + 1);
                 unmake_move(b, m, u);
 
                 if (search_stopped(context, thread)) return 0;
