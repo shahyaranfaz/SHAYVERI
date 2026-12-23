@@ -32,12 +32,12 @@ static constexpr int TACTICAL_PIECE_VALUES[7]      = { 0, 100, 320, 330, 500, 90
 static constexpr int CAPTURE_ORDER_PIECE_VALUES[7] = { 0, 100, 320, 330, 500, 900,     0 };
 
 // Aspiration windows.
-inline int asp_delta     = 41;
+inline int asp_delta     = 45;
 inline int asp_min_depth =  4;
 inline int asp_growth    =  2;
 
 // Reverse futility pruning.
-inline int rfp_margin    = 68;
+inline int rfp_margin    = 70;
 inline int rfp_max_depth =  5;
 
 // Futility pruning.
@@ -50,31 +50,31 @@ inline int lmp_base = 2;
 inline int lmp_mult = 1;
 
 // Static exchange pruning.
-inline int see_margin    = -161;
+inline int see_margin    =  -87;
 inline int see_max_depth =    4;
 
 // Quiescence search.
-inline int qs_delta_margin    = 204;
+inline int qs_delta_margin    = 252;
 inline int qs_see_margin      = 100;
 inline int qs_futility_margin =   0;
 inline int qs_start_depth     =   8;
 inline int qs_min_depth       =  -6;
 
 // Null-move pruning.
-inline int nmp_margin_mult      =  15;
-inline int nmp_eval_divisor     = 183;
+inline int nmp_margin_mult      =  11;
+inline int nmp_eval_divisor     = 169;
 inline int nmp_base_reduction   =   3;
 inline int nmp_depth_divisor    =   3;
 inline int nmp_min_depth        =   3;
 inline int nmp_reduction_min    =   0;
-inline int nmp_reduction_max    =   8;
+inline int nmp_reduction_max    =   9;
 inline int nmp_verify_min_depth =  10;
 
 // Singular extensions.
 inline int se_extension                  =   1;
 inline int se_min_depth                  =  11;
 inline int se_depth_margin               =   2;
-inline int se_margin                     =  74;
+inline int se_margin                     =  73;
 inline int se_reduction_denom            =   5;
 inline int se_multicut                   =   1;
 inline int se_negative_extensions        =   0;
@@ -95,8 +95,8 @@ inline int iir_reduction = 1;
 inline int iir_min_depth = 4;
 
 // Late move reductions.
-inline double lmr_base                   = 1.25954;
-inline double lmr_scale                  = 1.80102;
+inline double lmr_base                   = 1.22872;
+inline double lmr_scale                  = 1.89697;
 inline int    improving_lmr_reduction    =      -2;
 inline int    cutnode_lmr_reduction      =       3;
 inline int    lmr_pv_offset              =       0;
@@ -126,7 +126,7 @@ inline int history_pruning_min_depth = 0;
 inline int history_pruning_min_moves = 0;
 
 // Static evaluation correction history.
-inline int corrhist_scale       =  128;
+inline int corrhist_scale       =  138;
 inline int corrhist_bonus_mult  =   32;
 inline int corrhist_bonus_limit =  768;
 inline int corrhist_max         = 8192;
@@ -189,19 +189,19 @@ struct TuningOption {
 
 inline std::unordered_map<std::string, TuningOption> tuning_registry = {
     /* Batch 1: 5+0.05
-    {                   "ASP_Delta", {                     &asp_delta,    TuningOption::INT,    16,    80,      "41"}},
+    {                   "ASP_Delta", {                     &asp_delta,    TuningOption::INT,    16,    80,      "45"}},
     {                     "FP_Base", {                       &fp_base,    TuningOption::INT,    80,   350,     "217"}},
     {                "FP_Max_Depth", {                  &fp_max_depth,    TuningOption::INT,     1,    12,       "4"}},
     {                     "FP_Mult", {                       &fp_mult,    TuningOption::INT,   300,  1000,     "762"}},
     {               "IIR_Min_Depth", {                 &iir_min_depth,    TuningOption::INT,     1,    12,       "4"}},
     {                    "LMP_Base", {                      &lmp_base,    TuningOption::INT,     1,     8,       "2"}},
     {                    "LMP_Mult", {                      &lmp_mult,    TuningOption::INT,     1,     3,       "1"}},
-    {                    "LMR_Base", {                      &lmr_base, TuningOption::DOUBLE,     0,     0, "1.25954"}},
-    {                   "LMR_Scale", {                     &lmr_scale, TuningOption::DOUBLE,     0,     0, "1.80102"}},
-    {             "QS_Delta_Margin", {               &qs_delta_margin,    TuningOption::INT,    50,   350,     "204"}},
-    {                  "RFP_Margin", {                    &rfp_margin,    TuningOption::INT,    30,   120,      "68"}},
+    {                    "LMR_Base", {                      &lmr_base, TuningOption::DOUBLE,     0,     0, "1.22872"}},
+    {                   "LMR_Scale", {                     &lmr_scale, TuningOption::DOUBLE,     0,     0, "1.89697"}},
+    {             "QS_Delta_Margin", {               &qs_delta_margin,    TuningOption::INT,    50,   350,     "252"}},
+    {                  "RFP_Margin", {                    &rfp_margin,    TuningOption::INT,    30,   120,      "70"}},
     {               "RFP_Max_Depth", {                 &rfp_max_depth,    TuningOption::INT,     1,    12,       "5"}},
-    {                  "SEE_Margin", {                    &see_margin,    TuningOption::INT,  -600,   -40,    "-161"}},
+    {                  "SEE_Margin", {                    &see_margin,    TuningOption::INT,  -600,   -40,     "-87"}},
     */
 
     /* Batch 2: 10+0.1
@@ -224,12 +224,12 @@ inline std::unordered_map<std::string, TuningOption> tuning_registry = {
     /* Batch 3: 5+0.05
     {          "NMP_Base_Reduction", {            &nmp_base_reduction,    TuningOption::INT,     2,     5,       "3"}},
     {           "NMP_Depth_Divisor", {             &nmp_depth_divisor,    TuningOption::INT,     2,     8,       "3"}},
-    {            "NMP_Eval_Divisor", {              &nmp_eval_divisor,    TuningOption::INT,    80,   500,     "183"}},
-    {             "NMP_Margin_Mult", {               &nmp_margin_mult,    TuningOption::INT,     0,    60,      "15"}},
-    {           "NMP_Reduction_Max", {             &nmp_reduction_max,    TuningOption::INT,     2,    12,       "8"}},
+    {            "NMP_Eval_Divisor", {              &nmp_eval_divisor,    TuningOption::INT,    80,   500,     "169"}},
+    {             "NMP_Margin_Mult", {               &nmp_margin_mult,    TuningOption::INT,     0,    60,      "11"}},
+    {           "NMP_Reduction_Max", {             &nmp_reduction_max,    TuningOption::INT,     2,    12,       "9"}},
     {        "NMP_Verify_Min_Depth", {          &nmp_verify_min_depth,    TuningOption::INT,     8,    20,      "10"}},
     {             "SE_Depth_Margin", {               &se_depth_margin,    TuningOption::INT,     1,     8,       "2"}},
-    {                   "SE_Margin", {                     &se_margin,    TuningOption::INT,    25,   100,      "74"}},
+    {                   "SE_Margin", {                     &se_margin,    TuningOption::INT,    25,   100,      "73"}},
     {                "SE_Min_Depth", {                  &se_min_depth,    TuningOption::INT,     1,    16,      "11"}},
     {          "SE_Reduction_Denom", {            &se_reduction_denom,    TuningOption::INT,     2,     6,       "5"}},
     */
@@ -293,7 +293,7 @@ inline std::unordered_map<std::string, TuningOption> tuning_registry = {
     {        "CorrHist_Bonus_Limit", {          &corrhist_bonus_limit,    TuningOption::INT,   128,  4096,     "768"}}, // tuned
     {         "CorrHist_Bonus_Mult", {           &corrhist_bonus_mult,    TuningOption::INT,     0,   128,      "32"}}, // tuned
     {                "CorrHist_Max", {                  &corrhist_max,    TuningOption::INT,  2048, 32768,    "8192"}}, // tuned
-    {              "CorrHist_Scale", {                &corrhist_scale,    TuningOption::INT,    64,   512,     "128"}}, // critical at both TC; reset for the pawn_hash key
+    {              "CorrHist_Scale", {                &corrhist_scale,    TuningOption::INT,    64,   512,     "138"}}, // critical at both TC; retuned for the pawn_hash key
     {       "CutNode_LMR_Reduction", {         &cutnode_lmr_reduction,    TuningOption::INT,     0,     3,       "3"}},
     {               "IIR_Reduction", {                 &iir_reduction,    TuningOption::INT,     0,     2,       "1"}},
     {   "LMR_Bad_History_Reduction", {     &lmr_bad_history_reduction,    TuningOption::INT,     0,     2,       "1"}},
