@@ -9,18 +9,23 @@
 [Website](https://shahyaranfaz.github.io/SHAYVERI/) | [Download v3.0.0](https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v3.0.0)
 
 SHAYVERI is a UCI-compliant C++20 chess engine with a classical search core,
-embedded NNUE evaluation, and Syzygy tablebase support. As of v3.0.0, SHAYVERI
-is NNUE-only. 
-
-The current public strength numbers come from controlled multi-engine 
-round-robin gauntlets analyzed with Ordo. They are pool-relative, anchored to
-fixed-strength `SF2850`and `SF3000`, and should not be read as universal CCRL
-ratings.
+embedded NNUE evaluation, its own opening book, multithreading, and Syzygy
+tablebase support.
 
 The current release is `SHAYVERI v3.0.0`, which embeds `SHAYVERI3_0_7.nnue`
-as its default network. The versioning scheme is explained in
-[`docs/VERSIONING.md`](docs/VERSIONING.md). Recommended settings for engine
-matches and rating lists are in [`docs/TESTERS.md`](docs/TESTERS.md).
+as its default network. 
+
+## Documentation
+
+| Document                                     | Contents                                                    |
+|----------------------------------------------|-------------------------------------------------------------|
+| [`TESTERS.md`](docs/TESTERS.md)              | Recommended settings for engine matches and rating lists    |
+| [`ELO.md`](docs/ELO.md)                      | Published ratings, engine pool, and head-to-head results    |
+| [`CHANGELOG.md`](docs/CHANGELOG.md)          | Changes in each engine release                              |
+| [`VERSIONING.md`](docs/VERSIONING.md)        | Versioning scheme for source releases                       |
+| [`NNUE.md`](docs/NNUE.md)                    | NNUE architectures, binary formats, and compatibility       |
+| [`NNUE_HISTORY.md`](docs/NNUE_HISTORY.md)    | Training-data provenance of every NNUE experiment           |
+| [`DATAGEN.MD`](docs/DATAGEN.MD)              | Training-data generation, filters, and output formats       |
 
 ## Elo results
 
@@ -31,9 +36,9 @@ matches and rating lists are in [`docs/TESTERS.md`](docs/TESTERS.md).
 | SHAYVERI v2.10.1 |       1 |       10+0.1 |    TBD |   TBD |
 | SHAYVERI v2.10.1 |       4 |       10+0.1 |    TBD |   TBD |
 
-Both releases play in the same pools with 64 MB of hash. v3.0.0 gained TBD Elo
-over v2.10.1 with one thread and TBD Elo with four. Ratings from earlier pins
-are in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+These numbers come from controlled multi-engine round-robin gauntlets analyzed
+with Ordo. They are pool-relative and anchored to fixed-strength `SF2850`and
+`SF3000`, not universal CCRL ratings.
 
 ## Architecture
 
@@ -63,21 +68,21 @@ make pgo
 make clean
 ```
 
+The default net, `SHAYVERI3_0_7.nnue`, is automatically embedded into the
+binary while building. Hence, the `.nnue` file must be at root-level only
+while building. At runtime, the UCI option `EvalFile` can be used to load
+a compatible external network instead.
+
 On Linux, the `pgo` target builds the profile-guided `SHAYVERI_pgo` binary. It
 trains the engine on representative fixed and timed single-thread and Lazy SMP
 searches, then rebuilds it using the collected profile. This machine-native
 build takes longer but provides the best local performance. Release binaries
 remain portable non-PGO builds.
 
-The default net, `SHAYVERI3_0_7.nnue`, is automatically embedded into the
-binary while building. Hence, the `.nnue` file must be at root-level only
-while building. At runtime, the UCI option `EvalFile` can be used to load
-a compatible external network instead.
-
 ## How to use
 
 SHAYVERI implements the UCI protocol. Load it as an engine in any UCI-compatible
-GUI, or run it directly and communicate via stdin/stdout:
+GUI (CuteChess, Arena, etc.) or run it directly and communicate via stdin/stdout:
 
 ```
 uci
@@ -124,7 +129,7 @@ go movetime 1000
 - Hard timer enforcement, low-clock sudden-death protection, fixed move time,
   and ponder integration
 
-## NNUE evaluation
+## Evaluation
 
 A valid network is required for search and datagen. The default is embedded;
 `EvalFile` selects a compatible external network. Failed loads preserve the

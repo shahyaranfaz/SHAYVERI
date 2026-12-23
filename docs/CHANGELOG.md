@@ -27,7 +27,7 @@ as of v2.10.1.
 
 ## CCRL Contention Era
 
-### v3.0.0 - NNUE-Only Engine and Search Overhaul
+### v3.0.0 – Ship of Theseus
 
 **Default network:** embedded `SHAYVERI3_0_7.nnue`.
 
@@ -61,9 +61,9 @@ as of v2.10.1.
 - Recorded `TBD` with one thread and `TBD` with four at `10+0.1`, improvements
   of TBD and TBD over v2.10.1 in the same pools.
 
-## NNUE Era
+## NNUE Evaluation Era
 
-### v2.10.1 - Branding Overhaul
+### v2.10.1 – Branding Overhaul
 
 **Default network:** embedded `SHAYVERI2_10_4.nnue`.
 
@@ -73,7 +73,7 @@ as of v2.10.1.
   `3320.6 +/-30.3` at LTC in the fixed pool. These ratings are retained
   as the current patch does not affect engine behaviour.
 
-### v2.10.0 - Corrected Self-Datagen NNUE
+### v2.10.0 – Corrected Self-Datagen NNUE
 
 **Default network:** embedded `SHAYVERI2_10_4.nnue`.
 
@@ -94,7 +94,7 @@ as of v2.10.1.
 - Recorded `3261.4 +/-16.0` at STC and `3320.6 +/-30.3` at LTC, improvements
   of +67.0 STC and +50.3 LTC over v2.9.0 in the same pool.
 
-### v2.9.1 - GUI Search Reporting Fixes
+### v2.9.1 – GUI Search Reporting Fixes
 
 **Default network:** embedded `SHAYVERI2_5_0.nnue`.
 
@@ -109,7 +109,7 @@ as of v2.10.1.
   `3270.3 +/-30.0` at LTC in the fixed pool. These ratings are retained
   as the current patch does not affect engine behaviour.
 
-### v2.9.0 - Fixing Design Debts
+### v2.9.0 – Fixing Design Debts
 
 **Default network:** embedded `SHAYVERI2_5_0.nnue`.
 
@@ -144,7 +144,7 @@ as of v2.10.1.
 - Recorded `3194.4 +/-15.3` at STC and `3270.3 +/-30.0` at LTC, improvements
   of +64.4 STC and +34.7 LTC over v2.8.0 in the same pool.
 
-### v2.8.0 - Speed Overhaul
+### v2.8.0 – Speed Overhaul
 
 **Default network:** embedded `SHAYVERI2_5_0.nnue`.
 
@@ -173,7 +173,7 @@ as of v2.10.1.
 - Recorded `3130.0 +/-15.0` at STC and `3235.6 +/-29.6` at LTC, changes of
   +35.3 STC and -0.1 LTC relative to v2.7.0 in the same pool.
 
-### v2.7.0 - Search and Time Improvements
+### v2.7.0 – Search and Time Improvements
 
 **Default network:** embedded `SHAYVERI2_5_0.nnue`.
 
@@ -203,7 +203,7 @@ as of v2.10.1.
 - Recorded `3094.7 +/-14.9` at STC and `3235.7 +/-29.8` at LTC, improvements
   of +49.0 STC and +99.2 LTC over v2.6.0 in the same pool.
 
-### v2.6.0 - Atomic Lazy SMP, Embedded NNUE, and Search Refinements
+### v2.6.0 – Atomic Lazy SMP, Embedded NNUE, and Search Refinements
 
 **Default network:** embedded `SHAYVERI2_5_0.nnue`.
 
@@ -228,7 +228,7 @@ as of v2.10.1.
 - Recorded `3045.7 +/-14.8` at STC and `3136.5 +/-28.9` at LTC, improvements
   of +93.3 STC and +54.6 LTC over v2.5.0 in the same pool.
 
-### v2.5.0 - KB16x512 Network and Expanded Training
+### v2.5.0 – KB16x512 Network and Expanded Training
 
 **Default network:** external `SHAYVERI2_5_0.nnue`.
 
@@ -240,7 +240,7 @@ as of v2.10.1.
 - Recorded `2952.4 +/-14.7` at STC and `3081.9 +/-28.4` at LTC, improvements
   of +14.1 STC and +35.7 LTC over v2.4.0 in the same pool.
 
-### v2.4.0 - Datagen Repair and External-Corpus Network
+### v2.4.0 – Datagen Repair and External-Corpus Network
 
 **Default network:** external `SHAYVERI2_2_0.nnue`.
 
@@ -257,7 +257,7 @@ as of v2.10.1.
 - Recorded `2938.3 +/-14.9` at STC and `3046.2 +/-28.6` at LTC, improvements
   of +222.1 STC and +253.9 LTC over v2.3.0 in the same pool.
 
-### v2.3.0 - Scaling King Buckets
+### v2.3.0 – Scaling King Buckets
 
 **Default network:** external `net5_final.nnue`.
 
@@ -274,7 +274,7 @@ as of v2.10.1.
   +140.9 STC and +76.1 LTC higher than v2.2.0, though the results are not
   directly comparable due to different Elo-pinning strategies.
 
-### v2.2.0 - King Buckets and Bullet
+### v2.2.0 – King Buckets and Bullet
 
 **Default network:** external `net8_final.nnue`.
 
@@ -288,7 +288,7 @@ as of v2.10.1.
 - Recorded `2575.3 +/-43.7` at STC and `2716.2 +/-50.8` at LTC in historical
   pins, regressions of -164.7 STC and -123.0 LTC from v2.1.0 in the same pool.
 
-### v2.1.0 - NNUE Self-Data-Loop
+### v2.1.0 – NNUE Self-Data-Loop
 
 **Default network:** external `net5_final.nnue`.
 
@@ -302,7 +302,7 @@ as of v2.10.1.
 - Recorded `2740.0 +/-35.3` at STC and `2839.2 +/-45.8` at LTC in historical
   pins, improvements of +113.4 STC and +111.2 LTC over v2.0.0 in the same pool.
 
-### v2.0.0 - First NNUE Engine
+### v2.0.0 – First NNUE Engine
 
 **Default network:** external `first_net.nnue`.
 
@@ -314,9 +314,9 @@ as of v2.10.1.
 - Recorded `2626.6 +/-41.1` at STC and `2728.0 +/-50.1` at LTC in historical
   pins, changes of -30.6 STC and +25.0 LTC relative to v1.3.0 in the same pool.
 
-## HCE Era
+## Handcrafted Evaluation Era
 
-### v1.3.0 - Final HCE Refinements
+### v1.3.0 – Final HCE Refinements
 
 - Completed the final SPSA cycle and promoted the winning parameter set.
 - Fixed previously unwired LMR, aspiration, and SEE-pruning parameters and
@@ -331,7 +331,7 @@ as of v2.10.1.
 - Recorded `2657.2 +/-39.5` at STC and `2703.0 +/-51.2` at LTC in historical
   pins, improvements of +94.7 STC and +33.7 LTC over v1.2.0 in the same pool.
 
-### v1.2.0 - Tuned Search and Evaluation
+### v1.2.0 – Tuned Search and Evaluation
 
 - Completed four SPSA passes over the centralized HCE and search parameters.
 - Replaced the initial hand-selected defaults with the final SPSA result.
@@ -341,7 +341,7 @@ as of v2.10.1.
 - Recorded `2562.5 +/-44.8` at STC and `2669.3 +/-53.5` at LTC in historical
   pins, improvements of +115.0 STC and +92.8 LTC over v1.1.0 in the same pool.
 
-### v1.1.0 - Improved HCE
+### v1.1.0 – Improved HCE
 
 - Added aspiration windows, PVS, LMP, singular extensions, internal iterative
   reduction, mate-distance pruning, and the completed handcrafted evaluation.
@@ -355,7 +355,7 @@ as of v2.10.1.
 - Recorded `2447.5 +/-55.0` at STC and `2576.5 +/-60.2` at LTC in historical
   pins, improvements of +131.9 STC and +154.5 LTC over v1.0.0 in the same pool.
 
-### v1.0.0 - First Engine
+### v1.0.0 – First Engine
 
 - Added the C++20 board representation, FEN parser, attack generation, legal
   move generation, make/unmake, perft foundation, search, and the UCI loop.
