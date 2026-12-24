@@ -1,12 +1,12 @@
 {
   "name": "SHAYVERI Chess Engine",
   "short_name": "SHAYVERI",
-  "description": "A fast, modern C++ chess engine with NNUE and handcrafted evaluation.",
+  "description": "A C++ chess engine with an NNUE evaluation. Play it in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b0a",
-  "theme_color": "#080b0a",
+  "background_color": "#123f31",
+  "theme_color": "#123f31",
   "icons": [
     {
       "src": "assets/platform/icon-192.png",

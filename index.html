@@ -3,14 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080b0a">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#123f31">
   <meta name="application-name" content="SHAYVERI">
-  <meta name="description" content="SHAYVERI v3.0.0 — a fast, modern C++ chess engine with embedded NNUE evaluation.">
+  <meta name="description" content="Play SHAYVERI v3.0.0, a C++ chess engine with an NNUE evaluation, in your browser. Free and open source for Windows, Linux, and macOS.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SHAYVERI">
   <meta property="og:title" content="SHAYVERI Chess Engine">
-  <meta property="og:description" content="A fast, modern C++ chess engine with embedded NNUE evaluation.">
+  <meta property="og:description" content="Play the engine in your browser, or download it for Windows, Linux, and macOS.">
   <meta property="og:url" content="https://shahyaranfaz.github.io/SHAYVERI/">
   <meta property="og:image" content="https://shahyaranfaz.github.io/SHAYVERI/assets/social/open-graph.png">
   <meta property="og:image:width" content="1200">
@@ -18,7 +17,7 @@
   <meta property="og:image:alt" content="SHAYVERI crowned S logo and wordmark">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SHAYVERI Chess Engine">
-  <meta name="twitter:description" content="A fast, modern C++ chess engine with embedded NNUE evaluation.">
+  <meta name="twitter:description" content="Play the engine in your browser, or download it for Windows, Linux, and macOS.">
   <meta name="twitter:image" content="https://shahyaranfaz.github.io/SHAYVERI/assets/social/open-graph.png">
   <meta name="twitter:image:alt" content="SHAYVERI crowned S logo and wordmark">
   <link rel="canonical" href="https://shahyaranfaz.github.io/SHAYVERI/">
@@ -26,6 +25,10 @@
   <link rel="icon" href="assets/platform/windows/shayveri.ico" sizes="any">
   <link rel="apple-touch-icon" href="assets/platform/apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&family=Syne:wght@700..800&display=swap">
+  <link rel="stylesheet" href="web/site.css">
   <title>SHAYVERI Chess Engine</title>
   <script type="application/ld+json">
     {
@@ -43,537 +46,258 @@
       "license": "https://www.gnu.org/licenses/gpl-3.0.html"
     }
   </script>
-  <style>
-    :root {
-      color-scheme: dark;
-      --ink: #f5f7f4;
-      --muted: #929c96;
-      --dim: #657069;
-      --lime: #78e6ad;
-      --lime-soft: rgba(120, 230, 173, .1);
-      --aqua: #72f4bd;
-      --bg: #080b0a;
-      --surface: #0d1210;
-      --surface-2: #111814;
-      --line: rgba(227, 255, 235, .11);
-      --max: 1180px;
-      --radius: 18px;
+  <!--
+    Ratings for the chart and its table: [release, title, one-thread 10+0.1 rating, error].
+    Ratings are only comparable inside one pool. Rows with null are left out of
+    the page, so fill in the last pool and "fourThreads" after the v3.0 pin.
+  -->
+  <script type="application/json" id="ratings">
+    {
+      "pools": [
+        { "name": "Historical pool", "releases": [
+          ["v1.0.0", "First Engine", 2315.6, 74.1],
+          ["v1.1.0", "Improved HCE", 2447.5, 55.0],
+          ["v1.2.0", "Tuned Search and Evaluation", 2562.5, 44.8],
+          ["v1.3.0", "Final HCE Refinements", 2657.2, 39.5],
+          ["v2.0.0", "First NNUE Engine", 2626.6, 41.1],
+          ["v2.1.0", "NNUE Self-Data-Loop", 2740.0, 35.3],
+          ["v2.2.0", "King Buckets and Bullet", 2575.3, 43.7]
+        ] },
+        { "name": "Release pool 1.0", "releases": [
+          ["v2.3.0", "Scaling King Buckets", 2716.2, 16.4],
+          ["v2.4.0", "Datagen Repair and External-Corpus Network", 2938.3, 14.9],
+          ["v2.5.0", "KB16x512 Network and Expanded Training", 2952.4, 14.7],
+          ["v2.6.0", "Atomic Lazy SMP, Embedded NNUE, and Search Refinements", 3045.7, 14.8],
+          ["v2.7.0", "Search and Time Improvements", 3094.7, 14.9],
+          ["v2.8.0", "Speed Overhaul", 3130.0, 15.0],
+          ["v2.9.0", "Fixing Design Debts", 3194.4, 15.3],
+          ["v2.10.0", "Corrected Self-Datagen NNUE", 3261.4, 16.0]
+        ] },
+        { "name": "Release pool 2.0", "releases": [
+          ["v2.10.1", "Branding Overhaul", null, null],
+          ["v3.0.0", "Ship of Theseus", null, null]
+        ] }
+      ],
+      "fourThreads": { "v2.10.1": null, "v3.0.0": null }
     }
-
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      overflow-x: hidden;
-      background:
-        radial-gradient(800px 600px at 85% 0%, rgba(105, 255, 175, .075), transparent 70%),
-        var(--bg);
-      color: var(--ink);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 16px;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-    ::selection { color: #0a0d0b; background: var(--lime); }
-    a { color: inherit; text-decoration: none; }
-    button, a { -webkit-tap-highlight-color: transparent; }
-    code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
-    code { color: #d7f8e7; font-size: .92em; }
-
-    .shell { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
-    .eyebrow {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 0 18px;
-      color: var(--aqua);
-      font: 700 .72rem/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
-      letter-spacing: .15em;
-      text-transform: uppercase;
-    }
-    .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; }
-
-    .topbar {
-      position: fixed;
-      inset: 0 0 auto;
-      z-index: 20;
-      border-bottom: 1px solid transparent;
-      background: linear-gradient(to bottom, rgba(8, 11, 10, .92), rgba(8, 11, 10, .6));
-      backdrop-filter: blur(18px);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-100%);
-      transition: opacity .25s ease, transform .25s ease, border-color .25s ease;
-    }
-    .topbar.is-visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0);
-      border-bottom-color: var(--line);
-    }
-    .topbar-inner {
-      min-height: 68px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-    }
-    .brand {
-      display: grid;
-      width: 46px;
-      height: 50px;
-      place-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    .brand img { display: block; width: 67px; height: auto; }
-    nav { display: flex; align-items: center; gap: clamp(16px, 2.5vw, 34px); }
-    nav a {
-      color: var(--muted);
-      font-size: .82rem;
-      font-weight: 650;
-      transition: color .2s ease;
-    }
-    nav a:hover, nav a:focus-visible { color: var(--ink); }
-    .nav-cta {
-      padding: 9px 15px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--ink);
-      background: rgba(255, 255, 255, .025);
-    }
-
-    .hero {
-      position: relative;
-      min-height: 100svh;
-      display: grid;
-      align-items: center;
-      padding: 122px 0 64px;
-    }
-    .hero-layout { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: clamp(48px, 7vw, 82px); }
-    .hero-copy { display: flex; width: 100%; min-width: 0; max-width: 100%; flex-direction: column; align-items: center; }
-    .identity { width: min(100%, 1080px); min-width: 0; margin-inline: auto; }
-    .hero-logo { display: block; width: 100%; height: auto; }
-    .hero-logo-mobile { display: none; }
-    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
-    .hero-actions a { padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: .9rem; font-weight: 700; }
-    .hero-actions a:first-child { color: #07100b; border-color: var(--lime); background: var(--lime); }
-    .hero-actions a:hover, .hero-actions a:focus-visible { border-color: var(--lime); }
-    .hero-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .metric {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      padding: 18px 20px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(13, 18, 16, .72);
-    }
-    .metric-value { color: var(--lime); font-size: clamp(1.7rem, 3vw, 2.55rem); font-weight: 760; line-height: 1; letter-spacing: -.055em; }
-    .metric-error { color: var(--lime); font-size: clamp(.85rem, 1.5vw, 1.275rem); font-weight: 760; line-height: 1; letter-spacing: -.035em; }
-    .metric p { margin: 8px 0 0; color: var(--muted); font-size: clamp(.86rem, 1vw, .96rem); line-height: 1.45; }
-
-    section { padding: clamp(76px, 10vw, 132px) 0; border-top: 1px solid var(--line); scroll-margin-top: 68px; }
-    .section-head { margin-bottom: 54px; }
-    h2 { margin: 0; font-size: clamp(2.25rem, 5vw, 4.4rem); line-height: .98; letter-spacing: -.055em; }
-    .lead { margin: 0; color: var(--muted); font-size: 1.1rem; }
-    .section-copy {
-      width: 100%;
-      margin: -24px 0 38px;
-      color: var(--muted);
-      font-size: clamp(1.05rem, 1.35vw, 1.18rem);
-      line-height: 1.7;
-    }
-
-    .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
-    .card {
-      grid-column: span 4;
-      min-height: 245px;
-      padding: 26px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: linear-gradient(145deg, rgba(255,255,255,.025), transparent), var(--surface);
-      transition: transform .25s ease, border-color .25s ease, background .25s ease;
-    }
-    .card:hover { transform: translateY(-3px); border-color: rgba(120, 230, 173, .22); background-color: var(--surface-2); }
-    .card.wide { grid-column: span 8; }
-    .card.accent { background: linear-gradient(145deg, rgba(120,230,173,.12), rgba(114,244,189,.02)), var(--surface); }
-    .card-number { display: block; margin-bottom: 54px; color: var(--dim); font: 600 .7rem/1 ui-monospace, monospace; }
-    h3 { margin: 0 0 13px; font-size: 1.2rem; letter-spacing: -.02em; }
-    .card p, .card li { color: var(--muted); font-size: .91rem; }
-    .card p { margin: 0; }
-    ul { margin: 0; padding-left: 1.1rem; }
-    li + li { margin-top: 8px; }
-
-    .ratings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-    .rating-card {
-      position: relative;
-      overflow: hidden;
-      min-height: 285px;
-      padding: 30px;
-      border: 1px solid rgba(120, 230, 173, .16);
-      border-radius: var(--radius);
-      background: linear-gradient(145deg, rgba(120,230,173,.1), transparent 48%), var(--surface);
-    }
-    .rating-card::after {
-      content: attr(data-label);
-      position: absolute;
-      right: 20px;
-      bottom: -35px;
-      color: rgba(255,255,255,.025);
-      font-size: 8rem;
-      font-weight: 900;
-      line-height: 1;
-    }
-    .rating-kicker { color: var(--aqua); font: 700 .72rem/1 ui-monospace, monospace; letter-spacing: .13em; text-transform: uppercase; }
-    .rating-value { margin: 48px 0 8px; font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 750; line-height: .8; letter-spacing: -.07em; }
-    .rating-error { color: var(--muted); font: 600 .85rem/1 ui-monospace, monospace; }
-    .rating-note { position: relative; z-index: 1; margin: 38px 0 0; color: var(--muted); font-size: .86rem; }
-
-    .table-shell { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-    table { width: 100%; min-width: 760px; border-collapse: collapse; }
-    th, td { padding: 17px 19px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-    th { color: var(--dim); font: 650 .68rem/1 ui-monospace, monospace; letter-spacing: .11em; text-transform: uppercase; }
-    td { color: var(--muted); font-size: .85rem; }
-    tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover td { background: rgba(255,255,255,.018); color: #bdc6c0; }
-    td.good { color: var(--lime); font-weight: 750; }
-
-    .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .feature {
-      padding: 30px;
-      border-top: 1px solid var(--line);
-      background: linear-gradient(to bottom, rgba(255,255,255,.018), transparent);
-    }
-    .feature-index { display: inline-block; margin-bottom: 48px; color: var(--lime); font: 650 .72rem/1 ui-monospace, monospace; }
-    .feature h3 { font-size: 1.55rem; }
-
-    .option-list { border-top: 1px solid var(--line); }
-    .overview-list { border-top: 1px solid var(--line); }
-    .overview-item {
-      display: grid;
-      grid-template-columns: minmax(170px, .34fr) 1fr;
-      gap: 34px;
-      padding: 23px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .overview-item h3, .overview-item p { margin: 0; }
-    .overview-item p { color: var(--muted); font-size: .94rem; }
-    .search-grid, .evaluation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .detail-card {
-      padding: 28px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: linear-gradient(145deg, rgba(255,255,255,.025), transparent), var(--surface);
-    }
-    .detail-card h3 { margin-bottom: 18px; }
-    .detail-card li, .build-copy, .note { color: var(--muted); font-size: .91rem; }
-    .note { margin: 20px 2px 0; }
-    .note strong { color: var(--lime); }
-    .option-group { margin: 42px 0 13px; color: var(--aqua); font: 700 .72rem/1 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
-    .option-group:first-of-type { margin-top: 0; }
-    .option {
-      display: grid;
-      grid-template-columns: minmax(170px, .36fr) 1fr;
-      gap: 32px;
-      padding: 20px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .option dt { color: var(--ink); font: 650 .88rem/1.5 ui-monospace, monospace; }
-    .option dd { margin: 0; color: var(--muted); font-size: .9rem; }
-
-    .terminal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .terminal {
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: #050806;
-    }
-    .terminal-bar { display: flex; align-items: center; gap: 6px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-    .terminal-bar i { width: 7px; height: 7px; border-radius: 50%; background: #364039; }
-    .terminal-label { margin-left: 8px; color: var(--dim); font: 600 .66rem/1 ui-monospace, monospace; }
-    pre { margin: 0; padding: 24px; overflow-x: auto; color: #c8f6da; font-size: .84rem; line-height: 1.85; }
-    .prompt { color: var(--lime); }
-
-    footer { padding: 42px 0; border-top: 1px solid var(--line); color: var(--dim); }
-    .footer-inner { display: flex; align-items: center; gap: 12px; font-size: .78rem; }
-    .footer-mark { display: block; width: 34px; height: auto; }
-    .footer-inner strong { color: var(--muted); }
-
-    @media (max-width: 900px) {
-      .hero-metrics { grid-template-columns: 1fr 1fr; }
-      .card, .card.wide { grid-column: span 6; }
-      nav a:not(.nav-cta) { display: none; }
-    }
-    @media (max-width: 640px) {
-      .shell { width: min(100% - 28px, var(--max)); }
-      .topbar-inner { min-height: 60px; }
-      .hero { min-height: auto; padding: 132px 0 74px; }
-      .hero-layout, .hero-copy, .identity { width: 100%; max-width: calc(100vw - 28px); }
-      .hero-logo { display: none; }
-      .hero-logo-mobile {
-        display: flex;
-        width: 100%;
-        min-width: 0;
-        flex-direction: column;
-        align-items: center;
-        gap: 24px;
-        overflow: hidden;
-      }
-      .hero-logo-mobile .mobile-icon { width: min(42vw, 160px); height: auto; }
-      .hero-logo-mobile .mobile-wordmark { display: block; width: 84%; min-width: 0; max-width: 84%; height: auto; object-fit: contain; }
-      section { padding: 76px 0; }
-      .bento { display: block; }
-      .card { min-height: 0; margin-bottom: 12px; }
-      .card-number { margin-bottom: 35px; }
-      .ratings, .feature-grid, .terminal-grid, .search-grid, .evaluation-grid { grid-template-columns: 1fr; }
-      .rating-card { min-height: 240px; }
-      .hero-metrics { grid-template-columns: 1fr; }
-      .metric { padding: 17px 18px; }
-      .overview-item { grid-template-columns: 1fr; gap: 5px; }
-      .option { grid-template-columns: 1fr; gap: 5px; }
-      .footer-inner { flex-direction: column; gap: 8px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { transition-duration: .01ms !important; }
-    }
-  </style>
+  </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-inner">
-      <a class="brand" href="#top" aria-label="SHAYVERI home">
-        <img src="assets/logo/icon-dark.svg" alt="">
-      </a>
-      <nav aria-label="Primary navigation">
-        <a href="#overview">Overview</a>
-        <a href="#elo">Elo</a>
-        <a href="#search">Search</a>
-        <a href="#evaluation">Evaluation</a>
-        <a href="https://github.com/shahyaranfaz/SHAYVERI">GitHub</a>
-        <a href="#build" class="nav-cta">Build &amp; use</a>
-      </nav>
-    </div>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="piece-p" viewBox="0 0 100 100"><path class="edge" d="M38 20H62L72 31V44L63 53.5H37L28 44V31ZM28 56.5H72L66 65.5H34ZM37 68.5H63L70 79.5H30ZM26 82.5H74L80 92.5H20Z"/><path class="body" d="M38 20H62L72 31V44L63 53.5H37L28 44V31ZM28 56.5H72L66 65.5H34ZM37 68.5H63L70 79.5H30ZM26 82.5H74L80 92.5H20Z"/></symbol>
+    <symbol id="piece-n" viewBox="0 0 100 100"><path class="edge" d="M36 9L47 16H60L76 33V66L77 82L84 92.5H16L23 82L27 70L42 55V50L31 57L19 53L15 41L30 25Z"/><path class="body" d="M36 9L46 17V33L62 45V80H26V71L43 55V48L31 57L19 53L15 41L30 25ZM23 82.5H77L84 92.5H16ZM65 38L76 46V79.5H65Z"/><path class="crown" d="M49 17H60L76 33V42L49 23Z"/><path class="cut" d="M29 33L38 30L35 38Z"/></symbol>
+    <symbol id="piece-b" viewBox="0 0 100 100"><path class="edge" d="M43 21H56L63.5 27L48.5 44L53 47.5L67.5 31.5L73 41V49L65 58.5H35L27 49V39ZM30 61.5H70L65 69.5H35ZM37 72.5H63L69 79.5H31ZM23 82.5H77L84 92.5H16ZM45 6.5H55L59.5 12L55 18H45L40.5 12Z"/><path class="body" d="M43 21H56L63.5 27L48.5 44L53 47.5L67.5 31.5L73 41V49L65 58.5H35L27 49V39ZM30 61.5H70L65 69.5H35ZM37 72.5H63L69 79.5H31ZM23 82.5H77L84 92.5H16Z"/><path class="crown" d="M45 6.5H55L59.5 12L55 18H45L40.5 12Z"/></symbol>
+    <symbol id="piece-q" viewBox="0 0 100 100"><path class="edge" d="M22 40H78L69 54H31ZM31 57H69L64 65L74 79.5H26L36 65ZM23 82.5H77L84 92.5H16ZM12 13L22 11L31 24L34 8H42L50 23L58 8H66L69 24L78 11L88 13L79.5 37H20.5Z"/><path class="body" d="M22 40H78L69 54H31ZM31 57H69L64 65L74 79.5H26L36 65ZM23 82.5H77L84 92.5H16Z"/><path class="facet" d="M58 55.5V65L64.5 81"/><path class="crown" d="M12 13L22 11L31 24L34 8H42L50 23L58 8H66L69 24L78 11L88 13L79.5 37H20.5Z"/></symbol>
+    <symbol id="piece-k" viewBox="0 0 100 100"><path class="edge" d="M27 30H43L50 39L57 30H73L83 41L73 58H27L17 41ZM30 61H70L66 69H34ZM36 72H64L71 79.5H29ZM23 82.5H77L84 92.5H16ZM44.5 4H55.5V11.5H64V21H55.5V31L50 37.5L44.5 31V21H36V11.5H44.5Z"/><path class="body" d="M27 30H43L50 39L57 30H73L83 41L73 58H27L17 41ZM30 61H70L66 69H34ZM36 72H64L71 79.5H29ZM23 82.5H77L84 92.5H16Z"/><path class="facet" d="M50 38V59M62 28.5L69 41L62 59"/><path class="crown" d="M44.5 4H55.5V11.5H64V21H55.5V31L50 37.5L44.5 31V21H36V11.5H44.5Z"/></symbol>
+    <symbol id="piece-r" viewBox="0 0 100 100"><g transform="translate(-9.52 4.4) scale(.124)"><path class="edge rook-edge" d="M270 52h420v147l-2 12-39 56v295l39 56 65 92H207l65-92 39-56V267l-39-56-2-12Z"/><path class="crown" d="M270 52h105v60h55V52h100v60h55V52h105v147H270Z"/><path class="body" d="M272 223h416l-39 50v103L432 258v66l217 132v104l39 48H272l39-48V451l217 118v-66L311 371V273Z"/><path class="body" d="M264 632h432l57 78H207Z"/></g></symbol>
+    <symbol id="arrow" viewBox="0 0 48 32"><path d="M1 11.5H27V2L47 16 27 30V20.5H1Z"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <h1>
+      <img class="crest" src="assets/logo/icon-dark.svg#svgView(viewBox(200,45,560,672))" alt="" width="40" height="48">
+      <img class="name" src="assets/logo/wordmark-dark.svg#svgView(viewBox(50,72,1880,156))" alt="SHAYVERI chess engine" width="241" height="20">
+    </h1>
+    <nav aria-label="Page">
+      <a href="#network">Network</a>
+      <a href="#elo">Ratings</a>
+      <a href="https://github.com/shahyaranfaz/SHAYVERI">GitHub</a>
+      <a class="button gold" href="#get">Download</a>
+    </nav>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="shell hero-layout">
-        <div class="hero-copy">
-          <div class="identity">
-            <img class="hero-logo" src="assets/logo/logo-dark.svg" alt="SHAYVERI — Super Heuristic Adaptive Yield Variation Engine for Rook Intelligence">
-            <div class="hero-logo-mobile" role="img" aria-label="SHAYVERI — Super Heuristic Adaptive Yield Variation Engine for Rook Intelligence">
-              <img class="mobile-icon" src="assets/logo/icon-dark.svg" alt="">
-              <img class="mobile-wordmark" src="assets/logo/wordmark-dark.svg" alt="">
+  <main>
+    <section class="play" id="top" aria-label="Play against SHAYVERI">
+      <div class="table">
+        <p class="player top"><i class="swatch"></i><b id="top-name">SHAYVERI</b><span id="top-state"></span></p>
+        <div class="balance" id="balance" role="img" aria-label="Evaluation"><i></i><b id="balance-text"></b></div>
+        <div class="board" id="board" role="group" aria-label="Chessboard. Use the arrow keys to move between squares and Enter to pick up or drop a piece."></div>
+        <p class="player bottom"><i class="swatch"></i><b id="bottom-name">You</b><span id="bottom-state"></span></p>
+        <ol class="moves" id="moves" aria-label="Moves"></ol>
+      </div>
+      <p class="spoken" id="spoken" role="status"></p>
+
+      <div class="panel">
+        <div class="alert" id="alert" role="alert" hidden>
+          <p id="alert-text"></p>
+          <button class="button gold" id="retry" type="button">Try again</button>
+        </div>
+
+        <dl class="figures">
+          <div><dt>Depth</dt><dd id="depth">–</dd></div>
+          <div><dt>Nodes</dt><dd id="nodes">–</dd></div>
+          <div><dt>Nodes/s</dt><dd id="speed">–</dd></div>
+        </dl>
+        <div>
+          <p class="label">Best move at each depth. A new block means it changed its mind.</p>
+          <div class="ladder" id="ladder" role="img" aria-label="Best move at each depth"></div>
+        </div>
+        <div>
+          <p class="label">Moves it expects next</p>
+          <p class="line" id="line"></p>
+        </div>
+        <svg class="graph" id="graph" role="img" aria-label="Evaluation after each move"></svg>
+
+        <div class="buttons">
+          <button class="button" id="flip" type="button">Flip board</button>
+          <button class="button" id="watch" type="button">CPU v CPU</button>
+          <button class="button" id="reset" type="button">Reset board</button>
+          <button class="button" id="hint" type="button">Hint</button>
+          <button class="button" id="undo" type="button">Take back</button>
+          <button class="button" id="copy" type="button">Copy PGN</button>
+        </div>
+
+        <div class="options">
+          <div class="option" role="radiogroup" aria-labelledby="pace-label">
+            <span id="pace-label">Time per move</span>
+            <div class="choices">
+              <label><input type="radio" name="pace" value="500"><span>0.5s</span></label>
+              <label><input type="radio" name="pace" value="2000" checked><span>2s</span></label>
+              <label><input type="radio" name="pace" value="8000"><span>8s</span></label>
             </div>
           </div>
-          <div class="hero-actions" aria-label="Project links">
-            <a href="https://github.com/shahyaranfaz/SHAYVERI">View source</a>
-            <a href="https://github.com/shahyaranfaz/SHAYVERI/releases/tag/v3.0.0">Download v3.0.0</a>
+          <div class="option" role="group" aria-labelledby="show-label">
+            <span id="show-label">Show</span>
+            <div class="choices pairs" id="toggles">
+              <label><input type="checkbox" value="arrows"><span>Arrows</span></label>
+              <label><input type="checkbox" value="evaluation"><span>Evaluation</span></label>
+              <label><input type="checkbox" value="values"><span>Piece values</span></label>
+              <label><input type="checkbox" value="control"><span>Square control</span></label>
+            </div>
           </div>
         </div>
-        <div class="hero-metrics" aria-label="Engine highlights">
-          <article class="metric"><div><span class="metric-value">TBD</span> <span class="metric-error">+/- TBD</span></div><p>Anchored Ordo 1-thread rating for SHAYVERI v3.0.0</p></article>
-          <article class="metric"><div><span class="metric-value">TBD</span> <span class="metric-error">+/- TBD</span></div><p>Anchored Ordo 4-thread rating for SHAYVERI v3.0.0</p></article>
-          <article class="metric"><div><span class="metric-value">TBD</span></div><p>Elo gained with 1 thread compared to SHAYVERI v2.10.1</p></article>
-          <article class="metric"><div><span class="metric-value">TBD</span></div><p>Elo gained with 4 threads compared to SHAYVERI v2.10.1</p></article>
-        </div>
       </div>
+
+      <p class="note">Runs in your browser on one thread, so it is weaker than the download.</p>
     </section>
 
-    <section id="overview">
-      <div class="shell">
-        <div class="section-head">
-          <div><p class="eyebrow">01 / Engine</p><h2>Overview</h2></div>
-        </div>
-        <div class="overview-list">
-          <div class="overview-item"><h3>Protocol</h3><p>Implements UCI for command-line use and integration with chess GUIs, tournament managers, and bot frameworks.</p></div>
-          <div class="overview-item"><h3>Configuration</h3><p>Exposes runtime controls for hash memory, threads, the evaluation network, Syzygy tablebases, opening-book use, pondering, and time allocation.</p></div>
-          <div class="overview-item"><h3>Search</h3><p>Combines iterative deepening, Principal Variation Search, transposition-table reuse, selective pruning, extensions, history-based move ordering, and Syzygy tablebase probing.</p></div>
-          <div class="overview-item"><h3>Evaluation</h3><p>Evaluates positions with an embedded KB16x512 NNUE network. The handcrafted evaluation was removed in v3.0.0.</p></div>
-          <div class="overview-item"><h3>Time And Parallelism</h3><p>Supports deterministic single-thread search and timed Lazy SMP, where all threads vote on the final move, with adaptive soft and hard time limits.</p></div>
-          <div class="overview-item"><h3>Opening Book</h3><p>The self-built embedded book uses standard-chess games from TWIC where both players are rated at least 2600. Its reproducible pipeline keeps the first 30 plies, aggregates observed moves for positions with at least five weighted plays, and compiles the majority move without evaluator-specific metadata.</p></div>
-          <div class="overview-item"><h3>Platform</h3><p>Targets modern x86-64 CPUs with BMI/BMI2, LZCNT, and POPCNT support, with build targets for Linux, Windows, and Intel macOS.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="elo">
-      <div class="shell">
-        <div class="section-head">
-          <div><p class="eyebrow">02 / Performance</p><h2>Elo Results</h2></div>
-        </div>
-        <p class="section-copy">The public rating numbers come from controlled multi-engine round-robin gauntlets analyzed with Ordo. They are pool-relative, anchored to fixed-strength <code>SF2850</code> and <code>SF3000</code>, and should not be read as universal CCRL ratings.</p>
-        <div class="table-shell">
-          <table>
-            <thead><tr><th>Engine</th><th>Threads</th><th>Time Control</th><th>Rating</th><th>Error</th></tr></thead>
-            <tbody>
-              <tr><td>SHAYVERI v3.0.0</td><td>1</td><td>10+0.1</td><td class="good">TBD</td><td>±TBD</td></tr>
-              <tr><td>SHAYVERI v3.0.0</td><td>4</td><td>10+0.1</td><td class="good">TBD</td><td>±TBD</td></tr>
-              <tr><td>SHAYVERI v2.10.1</td><td>1</td><td>10+0.1</td><td>TBD</td><td>±TBD</td></tr>
-              <tr><td>SHAYVERI v2.10.1</td><td>4</td><td>10+0.1</td><td>TBD</td><td>±TBD</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="note">Both releases play in the same pools with 64 MB of hash. SHAYVERI v3.0.0 gained <strong>TBD Elo with 1 thread</strong> and <strong>TBD Elo with 4 threads</strong> over v2.10.1.</p>
-      </div>
-    </section>
-
-    <section id="search">
-      <div class="shell">
-        <div class="section-head">
-          <div><p class="eyebrow">03 / Search</p><h2>Search Stack</h2></div>
-        </div>
-        <div class="search-grid">
-          <article class="detail-card"><h3>Core</h3><ul>
-            <li>Iterative-deepening negamax with alpha-beta pruning, Principal Variation Search, and aspiration windows.</li>
-            <li>Transposition-table cutoffs, mate-distance pruning, fail-soft scores, and internal iterative reductions.</li>
-            <li>Quiescence search with corrected stand-pat scores, legal check evasions at the depth floor, and results stored in the TT.</li>
-            <li>Syzygy probing through Fathom: DTZ tables choose the root move, and WDL tables score positions inside the search.</li>
-            <li>Terminal, repetition, fifty-move, and insufficient-material handling inside search.</li>
-          </ul></article>
-          <article class="detail-card"><h3>Pruning</h3><ul>
-            <li>Verified null-move pruning, reverse futility pruning, futility pruning, and late move pruning.</li>
-            <li>Capture-only ProbCut searches test likely fail-highs before the full move loop.</li>
-            <li>Late move reductions adapt to PV status, cut nodes, improving positions, move count, and history quality.</li>
-            <li>Singular extensions and multi-cut pruning use excluded-move verification.</li>
-            <li>SEE prunes losing captures in the main search and quiescence search, and delta pruning skips captures that cannot raise the score enough.</li>
-          </ul></article>
-          <article class="detail-card"><h3>Ordering And State</h3><ul>
-            <li>Staged TT, capture, promotion, killer, countermove, quiet, and losing-capture phases drive move ordering. The TT move is tried before any moves are generated.</li>
-            <li>Gravity-based main, continuation, follow-up, and capture histories reward cutoffs and penalize failed moves.</li>
-            <li>Pawn-keyed correction history adjusts static evaluation in both searches and persists between moves.</li>
-            <li>A lockless four-way cache-line transposition table stores bounds, moves, and reusable static evaluations.</li>
-          </ul></article>
-          <article class="detail-card"><h3>Time Management</h3><ul>
-            <li>Soft and hard limits account for the remaining clock, increment, moves to go, and move overhead.</li>
-            <li>The soft limit adapts to best-move stability, score drops, root node share, and multi-depth evaluation stability.</li>
-            <li>A hard timer enforces the absolute clock ceiling while low-clock sudden-death controls use an emergency survival cap.</li>
-            <li>Forced moves are played after a short search.</li>
-            <li>Fixed move time, minimum thinking time, pondering, <code>ponderhit</code>, and timed Lazy SMP share the same stop policy.</li>
-          </ul></article>
-        </div>
-      </div>
-    </section>
-
-    <section id="evaluation">
-      <div class="shell">
-        <div class="section-head">
-          <div><p class="eyebrow">04 / Evaluation</p><h2>NNUE Evaluation</h2></div>
-        </div>
-        <p class="section-copy">NNUE is the only evaluation. The default network is embedded, and the UCI option <code>EvalFile</code> selects a compatible external network instead.</p>
-        <div class="evaluation-grid">
-          <article class="detail-card"><h3>Network</h3><ul>
-            <li>The embedded default is <code>SHAYVERI3_0_7.nnue</code>, a KB16x512 network using SCReLU.</li>
-            <li>Side-relative Chess768 features are split across 16 mirrored king buckets and a 512-unit hidden layer.</li>
-            <li>It was trained on external data in two stages: Net1 continued the v2.10 network on T80 and Stockfish-oriented data, then Net7 continued Net1 on the Stockfish-oriented data alone. The training data are not included in the repository.</li>
-          </ul></article>
-          <article class="detail-card"><h3>Runtime</h3><ul>
-            <li>Two perspective accumulators are updated incrementally, and only when a position needs them.</li>
-            <li>Scalar and AVX2 inference paths return identical scores for the same network.</li>
-            <li>The UCI option <code>EvalFile</code> accepts compatible Chess768, KB8, and KB16 networks with 256 or 512 hidden units.</li>
-            <li>A network that fails to load leaves the active one in place.</li>
-          </ul></article>
-        </div>
-      </div>
-    </section>
-
-    <section id="options">
-      <div class="shell">
-        <div class="section-head">
-          <div><p class="eyebrow">05 / Configuration</p><h2>UCI Options</h2></div>
-        </div>
-        <h3 class="option-group">Resources</h3>
-        <dl class="option-list">
-          <div class="option"><dt>Hash</dt><dd>Sets the transposition-table allocation, in MB.</dd></div>
-          <div class="option"><dt>ClearHash</dt><dd>Clears the transposition table and all persistent search histories.</dd></div>
-          <div class="option"><dt>Threads</dt><dd>Sets the requested search-thread count, bounded by detected hardware capacity.</dd></div>
-        </dl>
-        <h3 class="option-group">Evaluation</h3>
-        <dl class="option-list">
-          <div class="option"><dt>EvalFile</dt><dd>Specifies the path to a compatible external NNUE network. The embedded default is used when left unchanged.</dd></div>
-        </dl>
-        <h3 class="option-group">Endgame Tablebases</h3>
-        <dl class="option-list">
-          <div class="option"><dt>SyzygyPath</dt><dd>Sets the folder holding the Syzygy tables. Separate several folders with <code>;</code> on Windows and <code>:</code> elsewhere. Probing is off by default.</dd></div>
-        </dl>
-        <h3 class="option-group">Opening Book</h3>
-        <dl class="option-list">
-          <div class="option"><dt>OwnBook</dt><dd>Toggles use of SHAYVERI's built-in opening book.</dd></div>
-          <div class="option"><dt>BookInfoDepth</dt><dd>Sets the search depth used to report SHAYVERI's own book-move information. A value of <code>0</code> disables the search.</dd></div>
-        </dl>
-        <h3 class="option-group">Search Timing</h3>
-        <dl class="option-list">
-          <div class="option"><dt>Ponder</dt><dd>Toggles ponder-move output so a chess GUI can start a <code>go ponder</code> search during the opponent's turn.</dd></div>
-          <div class="option"><dt>MinimumThinkingTime</dt><dd>Sets the minimum time, in milliseconds, allocated to dynamically timed moves.</dd></div>
-          <div class="option"><dt>MoveOverhead</dt><dd>Reserves time for chess GUI and network delay, in milliseconds, before calculating the search limits.</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <section id="build">
-      <div class="shell">
-        <div class="section-head">
-          <div><p class="eyebrow">06 / Usage</p><h2>Build And Use</h2></div>
-        </div>
-        <p class="section-copy">Builds require C++20 and a modern x86-64 CPU with BMI/BMI2, LZCNT, and POPCNT. Keep <code>SHAYVERI3_0_7.nnue</code> at the repository root so it can be embedded during compilation. At runtime, the UCI option <code>EvalFile</code> can select a compatible external network instead.</p>
-        <div class="terminal-grid">
-          <article>
-          <div class="terminal">
-            <div class="terminal-bar"><i></i><i></i><i></i><span class="terminal-label">BUILD</span></div>
-            <pre><code><span class="prompt">$</span> make
-<span class="prompt">$</span> make windows
-<span class="prompt">$</span> make macos
-<span class="prompt">$</span> make pgo
-<span class="prompt">$</span> make clean</code></pre>
+    <section class="rank net" id="network">
+      <h2>Network</h2>
+      <p class="intro">Seven steps from the board to a score. Steps 1 to 5 follow <b id="neuron-name"></b>, one of 1,024. Pick another in step 6.</p>
+      <ol class="steps">
+        <li class="step">
+          <h3><b>1</b>Board</h3>
+          <p>Every piece on every square is one input. <span class="side"></span>’s king picks which of 16 sets of weights this neuron uses, and the gold squares share a set.</p>
+          <div class="visual"><svg class="inputs" id="inputs" viewBox="0 0 8 8" role="img"></svg></div>
+        </li>
+        <li class="then right" aria-hidden="true"><svg viewBox="0 0 48 32"><use href="#arrow"/></svg></li>
+        <li class="step">
+          <h3><b>2</b>Weights</h3>
+          <p>The neuron has a weight for every piece on every square. White ones raise its total and black ones lower it. The gold dots are the pieces on the board.</p>
+          <div class="visual looks" id="looks"></div>
+        </li>
+        <li class="then right" aria-hidden="true"><svg viewBox="0 0 48 32"><use href="#arrow"/></svg></li>
+        <li class="step">
+          <h3><b>3</b>Total</h3>
+          <p>Only the weights under the gold dots are added up. Most moves change two or three of them, so the engine updates the total instead of starting over.</p>
+          <dl class="visual sum">
+            <div><dt>Starting value</dt><dd id="neuron-start"></dd></div>
+            <div><dt>White’s pieces</dt><dd id="neuron-white"></dd></div>
+            <div><dt>Black’s pieces</dt><dd id="neuron-black"></dd></div>
+            <div class="total"><dt>Total</dt><dd id="neuron-total"></dd></div>
+          </dl>
+        </li>
+        <li class="then down" aria-hidden="true"><svg viewBox="0 0 48 32"><use href="#arrow"/></svg></li>
+        <li class="step">
+          <h3><b>4</b>Activation</h3>
+          <p>The total is limited to between 0 and 255, squared, and scaled back to 255. Below zero, the neuron is off.</p>
+          <div class="visual"><svg class="curve" id="curve" viewBox="0 0 320 214" role="img"></svg></div>
+        </li>
+        <li class="then left" aria-hidden="true"><svg viewBox="0 0 48 32"><use href="#arrow"/></svg></li>
+        <li class="step">
+          <h3><b>5</b>Output weight</h3>
+          <p>The activation is multiplied by the neuron’s one output weight. The result is how far this neuron moves the score, counted for White.</p>
+          <dl class="visual sum">
+            <div><dt>Activation</dt><dd id="neuron-output"></dd></div>
+            <div><dt>Output weight</dt><dd id="neuron-weight"></dd></div>
+            <div class="total"><dt>Effect on the score</dt><dd id="neuron-push"></dd></div>
+          </dl>
+        </li>
+        <li class="then left" aria-hidden="true"><svg viewBox="0 0 48 32"><use href="#arrow"/></svg></li>
+        <li class="step">
+          <h3><b>6</b>All neurons</h3>
+          <p>All 1,024 do the same. White cells push the score toward White, black ones toward Black, and green ones are off. <span id="active"></span> Click one to follow it.</p>
+          <div class="visual views">
+            <figure>
+              <canvas id="view-w" tabindex="0" role="img" aria-label="Neurons that read the board from White’s side. Use the arrow keys to choose one."></canvas>
+              <figcaption>512 from White’s side</figcaption>
+            </figure>
+            <figure>
+              <canvas id="view-b" tabindex="0" role="img" aria-label="Neurons that read the board from Black’s side. Use the arrow keys to choose one."></canvas>
+              <figcaption>512 from Black’s side</figcaption>
+            </figure>
           </div>
-          <p class="build-copy">On Linux, the PGO target builds the profile-guided <code>SHAYVERI_pgo</code> binary. It trains the engine on representative fixed and timed single-thread and Lazy SMP searches, then rebuilds it using the collected profile. This machine-native build takes longer but provides the best local performance. Release binaries remain portable non-PGO builds.</p>
-          </article>
-          <article>
-          <div class="terminal">
-            <div class="terminal-bar"><i></i><i></i><i></i><span class="terminal-label">UCI SESSION</span></div>
-            <pre><code><span class="prompt">›</span> uci
-<span class="prompt">›</span> isready
-<span class="prompt">›</span> position startpos moves e2e4 e7e5
-<span class="prompt">›</span> go movetime 1000</code></pre>
-          </div>
-          </article>
-        </div>
-      </div>
+        </li>
+        <li class="then down" aria-hidden="true"><svg viewBox="0 0 48 32"><use href="#arrow"/></svg></li>
+        <li class="step finish">
+          <h3><b>7</b>Evaluation</h3>
+          <p>Add up all the effects and a constant. This is the score before any search, and above zero is good for White.</p>
+          <dl class="visual sum">
+            <div><dt>White’s side</dt><dd id="sum-w"></dd></div>
+            <div><dt>Black’s side</dt><dd id="sum-b"></dd></div>
+            <div><dt>Constant</dt><dd id="sum-c"></dd></div>
+            <div class="total"><dt>Evaluation</dt><dd id="total"></dd></div>
+          </dl>
+        </li>
+      </ol>
     </section>
 
-    <section id="tests">
-      <div class="shell">
-        <div class="section-head">
-          <div><p class="eyebrow">07 / Quality</p><h2>Verification</h2></div>
-        </div>
-          <ul class="section-copy">
-            <li>Rules and state: perft, FEN validation, make/unmake roundtrips, en-passant, SEE, NNUE symmetry, NNUE accumulator updates, and draw handling.</li>
-            <li>Search: checked quiescence, node and move restrictions, transposition-table safety, time-manager policy, Syzygy probing, and tactical regressions.</li>
-            <li>Protocol and concurrency: UCI handshake, opening-book behavior, deterministic single-thread search, timed Lazy SMP, and pondering.</li>
-            <li>Tooling: strict warning-clean compilation, focused clang-tidy checks, bench-signature validation, and datagen output checks.</li>
-          </ul>
-        <div class="terminal">
-          <div class="terminal-bar"><i></i><i></i><i></i><span class="terminal-label">TEST SUITE</span></div>
-          <pre><code><span class="prompt">$</span> make test</code></pre>
-        </div>
+    <section class="rank climb" id="elo">
+      <div class="words">
+        <h2>Ratings</h2>
+        <p id="gain" hidden></p>
+        <p>Each release plays a fixed pool of engines at 10+0.1 on one thread. Ratings from different pools can’t be compared, and none of them are CCRL ratings.</p>
+      </div>
+      <figure class="chart">
+        <div id="chart"></div>
+        <details>
+          <summary>Show as a table</summary>
+          <div class="scroll"><table id="ratings-table"><thead><tr><th scope="col">Release</th><th scope="col">Name</th><th scope="col">Pool</th><th scope="col">Rating</th><th scope="col">Error</th></tr></thead><tbody></tbody></table></div>
+        </details>
+      </figure>
+    </section>
+
+    <section class="rank get" id="get">
+      <h2>Download</h2>
+      <ul class="downloads" id="downloads">
+        <li><a data-os="windows" href="https://github.com/shahyaranfaz/SHAYVERI/releases/download/v3.0.0/SHAYVERI-v3.0.0-windows-x64-v3.zip"><b>Windows</b><span>x64, .zip</span></a></li>
+        <li><a data-os="linux" href="https://github.com/shahyaranfaz/SHAYVERI/releases/download/v3.0.0/SHAYVERI-v3.0.0-linux-x64-v3.tar.gz"><b>Linux</b><span>x64, .tar.gz</span></a></li>
+        <li><a data-os="mac" href="https://github.com/shahyaranfaz/SHAYVERI/releases/download/v3.0.0/SHAYVERI-v3.0.0-macos-intel-x64-v3.tar.gz"><b>macOS</b><span>Intel, .tar.gz</span></a></li>
+      </ul>
+      <p>SHAYVERI needs an x86-64 CPU with AVX2 and BMI2: Intel Haswell, AMD Excavator, or newer. It plays inside a UCI chess GUI such as Cute Chess or Arena.</p>
+      <div class="source">
+        <h3>Build from source</h3>
+        <pre tabindex="0"><code>git clone https://github.com/shahyaranfaz/SHAYVERI
+cd SHAYVERI</code></pre>
+        <dl>
+          <div><dt>make</dt><dd>Linux, with GCC</dd></div>
+          <div><dt>make windows</dt><dd>Windows, with MinGW</dd></div>
+          <div><dt>make macos</dt><dd>Intel Mac, with Clang</dd></div>
+          <div><dt>make pgo</dt><dd>Linux. Takes longer to build and runs the fastest.</dd></div>
+        </dl>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="shell footer-inner">
-      <img class="footer-mark" src="assets/logo/icon-dark.svg" alt="">
-      <span>SHAYVERI v3.0.0, built by Shahyar Anfaz and Averi Wylie.</span>
+    <div class="mark">
+      <img class="crest" src="assets/logo/icon-dark.svg#svgView(viewBox(200,45,560,672))" alt="" width="40" height="48">
+      <img class="name" src="assets/logo/wordmark-dark.svg#svgView(viewBox(50,72,1880,156))" alt="SHAYVERI" width="241" height="20">
+      <b>v3.0.0</b>
     </div>
+    <nav aria-label="Project">
+      <a href="https://github.com/shahyaranfaz/SHAYVERI">GitHub</a>
+      <a href="https://github.com/shahyaranfaz/SHAYVERI/blob/main/docs/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/shahyaranfaz/SHAYVERI/blob/main/docs/ELO.md">Full results</a>
+      <a href="https://github.com/shahyaranfaz/SHAYVERI/blob/main/docs/NNUE.md">Network format</a>
+      <a href="https://github.com/shahyaranfaz/SHAYVERI/blob/main/docs/NNUE_HISTORY.md">Training history</a>
+      <a href="https://github.com/shahyaranfaz/SHAYVERI/blob/main/docs/TESTERS.md">For testers</a>
+      <a href="https://github.com/shahyaranfaz/SHAYVERI/blob/main/LICENSE">GPL license</a>
+    </nav>
+    <p>Super Heuristic Adaptive Yield Variation Engine for Rook Intelligence, by Shahyar Anfaz and Averi Wylie</p>
   </footer>
-  <script>
-    const header = document.querySelector(".topbar");
-    const hero = document.querySelector(".hero");
-    const updateHeader = () => header.classList.toggle("is-visible", hero.getBoundingClientRect().bottom <= 0);
-    updateHeader();
-    window.addEventListener("scroll", updateHeader, { passive: true });
-  </script>
+
+  <script src="web/net.js"></script>
+  <script src="web/site.js"></script>
 </body>
 </html>
